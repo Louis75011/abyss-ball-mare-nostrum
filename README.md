@@ -16,6 +16,13 @@ Sport-RPG subaquatique jouable directement dans le navigateur : on mène la **L�
 - Progression unique : l'expérience et les Deniers gagnés comptent pour tous les modes. Sauvegarde dans le navigateur.
 - Bruitages synthétisés en direct (Web Audio API), sans aucun fichier audio.
 
+## Comment jouer
+
+Au premier match, quatre bulles s'affichent sur l'écran de jeu (la cage à viser, le nageur dirigé, la passe, le tir). Quatre autres arrivent au premier duel, puis au premier tir adverse (le choix du gardien). Le jeu est entièrement figé pendant les bulles, on peut les passer, et le texte suit l'appareil utilisé (clavier et souris, manette, tactile).
+
+- Bouton **Comment jouer** de l'accueil : présentation du jeu, et l'aide à l'écran revient au prochain match.
+- Entrée **Comment jouer** du menu pause : revoir tout de suite les bulles de la situation en cours.
+
 ## Commandes
 
 | Action | Clavier | Manette | Tactile |

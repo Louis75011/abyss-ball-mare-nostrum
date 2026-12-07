@@ -1602,6 +1602,7 @@
                 clearMovementState(true);
                 match.state = 'playing';
                 sfx.whistle();
+                showFirstGuide('match', matchGuideSteps());
             });
         };
 
@@ -1761,6 +1762,7 @@
 
             gpPrevButtons = gp.buttons.map(b => b.pressed);
             gpPrevDpad = dir;
+            if (gpPrevButtons.some(Boolean) || Object.values(dir).some(Boolean)) inputKind = 'pad';
 
             // The common menu owns the pad while it is open.
             if (Salle.isOpen()) {
@@ -2253,6 +2255,7 @@
                 slowMoTimer: 0,
                 duelCooldown: 75,
                 pendingPassSkill: null,
+                guideHold: 0,
                 bubbles: Array.from({ length: 40 }, () => ({
                     x: Math.random() * AW,
                     y: Math.random() * AH,
@@ -2290,6 +2293,8 @@
             loopLag = 0;
             drawArena25D();
             matchAnimId = requestAnimationFrame(matchLoop);
+            // The adventure shows it after the pre-match dialogue instead.
+            if (!skipWhistle) showFirstGuide('match', matchGuideSteps());
         };
 
         /**
@@ -2604,6 +2609,7 @@
                 resolveShotAction(carrier, engaged, null);
             };
             document.getElementById('act-skills').onclick = () => openSkillsDrawer(carrier, engaged);
+            showFirstGuide('duel', duelGuideSteps());
         }
 
         const CARRIER_SKILL_CATS = ['TIR', 'DRI', 'PAS'];
@@ -2856,6 +2862,7 @@
                 if (useSpecial) keeper.end = Math.max(0, keeper.end - 22);
                 finalizeKeeperDuel(shotData, keeper, mode, useSpecial);
             };
+            showFirstGuide('gardien', keeperGuideSteps());
         }
 
         function finalizeKeeperDuel(shotData, keeper, mode, useSpecial) {
@@ -3030,6 +3037,8 @@
 
             match.level = easierLevel(match.level, Salle.difficulty());
             tickMatchTimers();
+            // Counts down only while something moves: an open order leaves it untouched.
+            if (match.guideHold > 0 && match.state !== 'tactical' && match.state !== 'dialogue') match.guideHold--;
 
             if (match.slowMoTimer > 0) match.slowMoTimer--;
             if (match.goalNetShake.timer > 0) match.goalNetShake.timer--;
@@ -3874,7 +3883,7 @@
                 // Same speed on any screen refresh rate; a long hitch is not replayed.
                 loopLag += loopLast === null ? STEP_MS : Math.min(100, now - loopLast);
                 loopLast = now;
-                while (loopLag >= STEP_MS - 1) {
+                while (loopLag >= STEP_MS - 1 && !Salle.isOpen()) {
                     updateMatchSimulation();
                     loopLag -= STEP_MS;
                 }
@@ -3928,6 +3937,181 @@
         };
         document.getElementById('menu-btn-portal').onclick = () => Salle.goPortal();
 
+        /**
+         * On-screen help: a few bubbles over the real screen (drawn by js/socle.js, which pauses the game).
+         */
+        let inputKind = window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
+        window.addEventListener('pointerdown', (e) => { inputKind = e.pointerType === 'touch' ? 'touch' : 'keys'; }, true);
+        window.addEventListener('keydown', () => { inputKind = 'keys'; });
+
+        // Wording for the device in use.
+        const byInput = (keys, pad, touch) => (inputKind === 'pad' ? pad : (inputKind === 'touch' ? touch : keys));
+
+        // Viewport rectangle of something drawn on the arena (centre and size in arena units, camera included).
+        function arenaBox(x, y, w, h) {
+            const r = canvas.getBoundingClientRect();
+            const k = r.width / AW;
+            const cam = match.camera;
+            const zoom = cam.zoom > 1.005 ? cam.zoom : 1;
+            if (zoom > 1) {
+                x = (x - cam.x) * zoom + AW / 2;
+                y = (y - cam.y) * zoom + AH / 2;
+            }
+            return { x: r.left + (x - w * zoom / 2) * k, y: r.top + (y - h * zoom / 2) * k, w: w * zoom * k, h: h * zoom * k };
+        }
+
+        // A swimmer with his name and endurance bar.
+        const swimmerBox = (p) => (p ? arenaBox(p.x, p.y - (1 - p.strata) * 18 - 4, 90, 78) : null);
+
+        function matchGuideSteps() {
+            const mine = () => getControlledPlayer();
+            const forward = () => match.players
+                .filter(p => p.team === 'home' && p.role !== 'GAR' && p !== getControlledPlayer())
+                .sort((a, b) => b.x - a.x)[0];
+            return [
+                {
+                    title: 'Marquez dans la cage rouge',
+                    text: 'Elle est à droite, la vôtre à gauche. Après deux mi-temps, le plus de buts l\'emporte.',
+                    at: () => arenaBox(AW - 41, AH / 2 + 12, 40, 124)
+                },
+                {
+                    title: 'Votre nageur',
+                    text: 'Vous dirigez le joueur cerclé. ' + byInput(
+                        'Nagez avec Z Q S D ou les flèches.',
+                        'Nagez avec le stick ou la croix.',
+                        'Nagez avec les flèches à l\'écran.'),
+                    at: () => swimmerBox(mine())
+                },
+                {
+                    title: 'La passe',
+                    text: byInput(
+                        'Cliquez sur un coéquipier pour lui donner le ballon. Cliquez dans l\'eau libre pour lancer un appel.',
+                        'Appuyez sur A, visez au stick, puis A. Visez un coéquipier, ou l\'eau libre pour lancer un appel.',
+                        'Touchez un coéquipier pour lui donner le ballon. Touchez l\'eau libre pour lancer un appel.'),
+                    at: () => swimmerBox(forward())
+                },
+                {
+                    title: 'Le tir',
+                    text: byInput(
+                        'Avec le ballon, Espace ouvre vos ordres. Approchez-vous de la cage, puis choisissez Tirer.',
+                        'Avec le ballon, Y ouvre vos ordres. Approchez-vous de la cage, puis choisissez Tirer.',
+                        'Avec le ballon, DUEL ouvre vos ordres. Approchez-vous de la cage, puis choisissez Tirer.'),
+                    at: () => document.getElementById(inputKind === 'touch' ? 'mobile-btn-tactics' : 'btn-tactical-pause')
+                }
+            ];
+        }
+
+        // The whole dock, or one line of its heading when it fills a short screen (the bubble would hide it).
+        function dockTarget(lineId) {
+            const dock = document.getElementById('tactical-dock');
+            const box = dock.getBoundingClientRect();
+            // A bubble needs about 200 px above or below its target.
+            return box.top < 200 && window.innerHeight - box.bottom < 200
+                ? document.getElementById(lineId) : dock;
+        }
+
+        function duelGuideSteps() {
+            return [
+                {
+                    title: 'Le jeu est figé',
+                    text: 'Au contact d\'un adversaire, tout s\'arrête : prenez votre temps. ' + byInput(
+                        'Choisissez avec les flèches, 1 à 4 ou la souris.',
+                        'Choisissez avec la croix ou le stick.',
+                        'Touchez votre choix.'),
+                    at: () => dockTarget('duel-tag')
+                },
+                {
+                    title: 'Tirer ou dribbler',
+                    text: 'Le tir faiblit avec la distance : frappez de près. Dribbler oppose votre DRI au TAC du marqueur.',
+                    at: '#act-shoot'
+                },
+                {
+                    title: 'Les techniques',
+                    text: 'Bien plus fortes, elles coûtent de l\'endurance (END). Gardez-en pour les tirs décisifs.',
+                    at: '#act-skills'
+                },
+                {
+                    title: 'La profondeur',
+                    text: 'Un adversaire en Surface ne peut rien contre vous en Profond, et inversement. ' + byInput(
+                        'En nageant, changez avec R et E.',
+                        'En nageant, changez avec LB et RB.',
+                        'En nageant, utilisez les boutons SURFACE et PROFOND.'),
+                    at: '#duel-actor-end'
+                }
+            ];
+        }
+
+        function keeperGuideSteps() {
+            const choice = (dir) => `#duel-step-sub button[data-sub-dir="${dir}"]`;
+            return [
+                {
+                    title: 'Alerte cage !',
+                    text: 'L\'adversaire tire : vous décidez pour votre gardien. Comparez son ARR à la puissance restante du tir.',
+                    at: () => dockTarget('duel-opponents-inline')
+                },
+                {
+                    title: 'Capter',
+                    text: 'Sur un arrêt net, vous récupérez le ballon. Sur un arrêt de justesse, il est repoussé.',
+                    at: choice('up')
+                },
+                {
+                    title: 'Les poings',
+                    text: 'Vous arrêtez mieux (+25 %). Mais le ballon repart : suivez la flèche orange.',
+                    at: choice('left down')
+                },
+                {
+                    title: 'Arrêt Léviathan',
+                    text: 'La parade la plus sûre contre les grosses frappes (ARR +11), pour 22 END. Grisée, elle n\'est pas disponible.',
+                    at: choice('right')
+                }
+            ];
+        }
+
+        // Presentation of the whole game, from the title screen or from the pause menu outside the pool.
+        function overviewGuideSteps(helpReturns) {
+            return [
+                {
+                    title: 'Le but du jeu',
+                    text: 'Menez six nageurs et marquez plus de buts que l\'adversaire. Commencez par le Mode Aventure.',
+                    at: '#menu-btn-adventure'
+                },
+                {
+                    title: 'Nage et duels',
+                    text: 'On nage et on passe en direct. Au contact, le jeu se fige : tirer, dribbler, passer ou technique.'
+                },
+                {
+                    title: 'Votre légion',
+                    text: 'Chaque match rapporte XP et Deniers. Ici, faites progresser, recrutez et équipez vos joueurs.',
+                    at: '#menu-btn-locker'
+                },
+                {
+                    title: 'Bonne nage !',
+                    text: helpReturns
+                        ? 'L\'aide à l\'écran reviendra au prochain match.'
+                        : 'Pour revoir l\'aide pendant les matchs, utilisez Comment jouer sur l\'accueil.',
+                    at: '#menu-btn-howto'
+                }
+            ];
+        }
+
+        // Steps for the screen the player is on ("Comment jouer" in the pause menu).
+        function currentGuideSteps() {
+            if (!match || match.state === 'ended' || match.state === 'dialogue') return overviewGuideSteps(false);
+            if (match.state === 'tactical') {
+                // Only the goalkeeper dock has a two-direction button.
+                return document.querySelector('#duel-step-sub:not(.hidden) button[data-sub-dir="left down"]')
+                    ? keeperGuideSteps() : duelGuideSteps();
+            }
+            return matchGuideSteps();
+        }
+
+        // First time only. A short stretch of real play always separates two automatic guides.
+        function showFirstGuide(key, steps) {
+            if (!match || match.guideHold > 0) return;
+            const current = match;
+            Salle.firstGuide(key, steps).then((shown) => { if (shown) current.guideHold = 60; });
+        }
+
         let sliderLevel = null;
         Salle.init({
             id: 'abyss-ball-mare-nostrum',
@@ -3971,8 +4155,14 @@
             },
             button: { top: '8px', right: '8px' },
             saveKeys: [SAVE_KEY, MUTE_KEY],
-            records: listRecords
+            records: listRecords,
+            guide: currentGuideSteps
         });
+        document.getElementById('menu-btn-howto').onclick = () => {
+            sfx.bubble();
+            Salle.resetGuides();
+            Salle.guide(overviewGuideSteps(true));
+        };
         // Cups won before the records existed are already in the save.
         if (saveData.cupsWon) Salle.best('cups', saveData.cupsWon);
 

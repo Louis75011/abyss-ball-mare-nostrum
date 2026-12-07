@@ -6,7 +6,7 @@
  * Le moteur (js/jeu.js) n'est pas modifié par ce fichier.
  */
 (function () {
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.0';
 
   // Service worker : seulement en http(s), pas en ouvrant le fichier directement.
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

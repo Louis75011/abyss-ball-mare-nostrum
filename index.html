@@ -11,12 +11,12 @@
     <meta property="og:title" content="ABYSS BALL : Mare Nostrum">
     <meta property="og:description" content="ABYSS BALL : Mare Nostrum - sport-RPG subaquatique dans le navigateur : 16 joueurs latins, aventure, tournoi, duels de tir à la Captain Tsubasa. Clavier, manette ou tactile.">
     <meta property="og:url" content="https://abyss-ball-mare-nostrum.vercel.app/">
-    <meta property="og:image" content="https://abyss-ball-mare-nostrum.vercel.app/img/partage.jpg">
+    <meta property="og:image" content="https://abyss-ball-mare-nostrum.vercel.app/img/partage.jpg?v=2">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Aperçu de ABYSS BALL : Mare Nostrum">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="https://abyss-ball-mare-nostrum.vercel.app/img/partage.jpg">
+    <meta name="twitter:image" content="https://abyss-ball-mare-nostrum.vercel.app/img/partage.jpg?v=2">
     <meta name="theme-color" content="#071326">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -145,6 +145,11 @@
         @media (orientation: landscape) and (min-width: 900px) and (min-height: 601px) and (max-height: 900px) and (pointer: coarse) {
             body.in-match #view-match > div { max-width: min(960px, calc((100vh - 282px) * 1.655)); }
         }
+        .howto-row { margin: -10px 0 18px; }
+        #menu-btn-howto {
+            padding: 9px 22px; border-radius: 999px; border: 2px solid var(--imperial-gold); cursor: pointer;
+            background: rgba(7, 19, 38, 0.92); color: var(--imperial-gold); font: 700 14px 'Inter', sans-serif;
+        }
         .end-record {
             margin-bottom: 6px; padding: 6px 8px; border-radius: 4px; text-align: center;
             color: #052e16; background: #6ee7b7;
@@ -264,6 +269,10 @@
                 <p class="text-sm text-slate-300 max-w-2xl mx-auto mb-7 leading-relaxed">
                     Commandez la <strong id="menu-club-display" class="text-[#38BDF8]">Légion d'Ostia</strong> dans les bassins sphériques de l'Empire. Dirigez vos joueurs au clavier, à la souris ou à la manette, déclenchez vos ordres via la croix tactique Super Famicom et conquérez jusqu'au <strong class="text-[#F3AF21]">Trône de Neptune (Chapitre VI Postgame)</strong>.
                 </p>
+
+                <div class="howto-row">
+                    <button id="menu-btn-howto" type="button" class="btn-abyss">❓ Comment jouer</button>
+                </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-7 text-left">
                     <button id="menu-btn-adventure" class="btn-abyss glass-panel gold-border p-5 rounded-xl flex flex-col justify-between group cursor-pointer">

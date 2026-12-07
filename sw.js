@@ -5,7 +5,7 @@
  * - Polices Google : cache puis rafraîchissement en arrière-plan.
  * Pour forcer une mise à jour chez tous les joueurs, incrémenter VERSION.
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `abyss-${VERSION}`;
 const CACHEABLE_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = ['./', 'index.html', 'css/tailwind.css', 'js/socle.js', 'js/jeu.js', 'js/extras.js', 'manifest.webmanifest', 'icons/icon.svg'];

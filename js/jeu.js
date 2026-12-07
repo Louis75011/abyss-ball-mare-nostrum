@@ -3895,6 +3895,7 @@
             },
             onResume: () => document.body.classList.remove('game-frozen'),
             onTitle: goToTitle,
+            canTitle: () => document.getElementById('view-menu').classList.contains('hidden'),
             leaveWarning: 'Un match non terminé est perdu : ni score, ni XP, ni Deniers.\nLe club (effectif, Deniers, Aventure, Coupe) reste sauvegardé.',
             // Escape first closes the pass sight or the technique drawer.
             canOpenByKey: () => {

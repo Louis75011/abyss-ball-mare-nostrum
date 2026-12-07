@@ -6,8 +6,8 @@ Sport-RPG subaquatique jouable directement dans le navigateur : on mène la **L�
 
 ## Le principe
 
-- **Mode Aventure** : campagne en cinq chapitres, plus un sixième chapitre d'après-partie (*Le Trône de Neptune*), avec dialogues entre les matchs.
-- **Coupe des Abysses** : tournoi éliminatoire en trois tours (quarts, demies, finale).
+- **Mode Aventure** : campagne en cinq chapitres, plus un sixième chapitre d'après-partie (*Le Trône de Neptune*), avec dialogues entre les matchs. Le butin d'un chapitre n'est versé qu'une fois ; le rejouer rapporte la prime d'un match amical.
+- **Coupe des Abysses** : tournoi éliminatoire en trois tours (quarts, demies, finale). Une défaite renvoie au premier tour, un match nul se rejoue.
 - **Match amical** : six adversaires de niveau croissant, du Rang I au Rang VI.
 - **Gestion d'équipe** : vestiaire, formations tactiques, mercato calibré au niveau, armurerie.
 - **Seize joueurs latins** (Cassius, Aurelius, Lucius, Valerius, Severus, Octavius…), chacun avec ses statistiques, son poste et ses techniques.
@@ -22,11 +22,17 @@ Sport-RPG subaquatique jouable directement dans le navigateur : on mène la **L�
 |---|---|---|---|
 | Nager | Z Q S D ou flèches | stick gauche ou croix | pavé à l'écran |
 | Passe sur la carte | clic gauche (coéquipier ou espace libre) | A, viseur au stick, A pour valider, B pour annuler | bouton Passe |
-| Ouvrir le duel tactique | Espace | Y ou Start | bouton Tactique |
-| Choix dans le duel | flèches ou touches 1 à 4 | croix | toucher le choix |
+| Ouvrir le duel tactique (avec le ballon) | Espace | Y | bouton Duel |
+| Choix dans le duel | flèches ou touches 1 à 4 | croix ou stick | toucher le choix |
 | Changer de strate | R (vers la surface) / E (vers le fond) | LB / RB | boutons Z |
 | Dialogues, fin de match | Entrée ou Espace | A | toucher |
+| Menus, vestiaire, boutique | souris | croix ou stick, A valide, B revient, LB / RB changent d'onglet | toucher |
+| Pause et réglages | Échap | Start | bouton pause en haut à droite |
 | Plein écran | F | - | bouton ⛶ |
+
+## Pause et réglages
+
+Le menu commun de la salle de jeux met le match entièrement en pause (nage, chronomètre, cinématiques). On y règle le volume des bruitages, la difficulté (Facile, Normal, Difficile : les statistiques de l'adversaire sont réduites ou augmentées d'environ 12 %), le plein écran, et on y retrouve les commandes, le retour au titre et la salle de jeux. Les réglages et l'état du bouton Audio sont mémorisés. Quitter un match en cours demande confirmation : il n'est pas enregistré.
 
 La manette suit la norme du navigateur (Xbox, PlayStation, Switch Pro, Steam Deck). Sur Steam Deck, choisir le modèle de commandes « Manette » de Steam.
 
@@ -56,6 +62,7 @@ Ouvrir `index.html` directement (`file://`) fonctionne aussi, mais sans l'instal
 ```
 index.html              la page : écrans (intro, menu, préparation, vestiaire, match) et styles propres au jeu
 css/tailwind.css        feuille Tailwind compilée (plus de dépendance au CDN)
+js/socle.js             menu pause et réglages commun à la salle de jeux (copie à l'identique)
 js/jeu.js               le moteur : audio, données (joueurs, équipes, techniques), sauvegarde, aventure, match, croix tactique, caméra de tir, rendu
 js/extras.js            plein écran, numéro de version, service worker
 manifest.webmanifest    métadonnées d'installation
@@ -81,7 +88,6 @@ Après une modification, incrémenter `VERSION` dans `js/extras.js` (affichée e
 
 ## Pistes d'évolution
 
-- Navigation des menus à la manette (aujourd'hui, la manette agit pendant les matchs)
 - Second joueur humain (manette 2) ou duel en ligne, sur le modèle de [Bataille des Champions](https://github.com/Louis75011/bataille-champions)
 - Découpage de `js/jeu.js` en modules thématiques
 - Tableau des meilleurs scores

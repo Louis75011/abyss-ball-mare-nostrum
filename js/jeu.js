@@ -1,13 +1,17 @@
-/* ABYSS BALL : Mare Nostrum - moteur du jeu (extrait de la page d'origine, inchangé). */
+/* ABYSS BALL : Mare Nostrum - game engine. js/socle.js (common pause menu) must be loaded first. */
         /**
          * ============================================================================
          * 1. SYNTHÉTISEUR AUDIO WEB AUDIO API
          * ============================================================================
          */
+        const MUTE_KEY = 'abyss_ball_muted';
+
         class MareNostrumAudio {
             constructor() {
                 this.ctx = null;
                 this.muted = false;
+                this.level = 1;
+                try { this.muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) {}
             }
             init() {
                 if (!this.ctx) {
@@ -16,12 +20,16 @@
                 }
                 if (this.ctx.state === 'suspended') this.ctx.resume();
             }
+            setMuted(muted) {
+                this.muted = muted;
+                try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) {}
+            }
             toggle() {
-                this.muted = !this.muted;
+                this.setMuted(!this.muted);
                 return this.muted;
             }
             tone(f1, f2, dur, type = 'sine', vol = 0.1, delay = 0) {
-                if (this.muted) return;
+                if (this.muted || this.level <= 0) return;
                 try {
                     this.init();
                     const t = this.ctx.currentTime + delay;
@@ -30,7 +38,7 @@
                     osc.type = type;
                     osc.frequency.setValueAtTime(f1, t);
                     if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
-                    gain.gain.setValueAtTime(vol, t);
+                    gain.gain.setValueAtTime(vol * this.level, t);
                     gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
                     osc.connect(gain);
                     gain.connect(this.ctx.destination);
@@ -376,10 +384,10 @@
             {
                 id: 0,
                 roman: 'CHAPITRE I',
-                rankLabel: 'Rang I • Niv. 1–2',
+                rankLabel: 'Rang I • Niv. 1 à 2',
                 title: "Le Bassin d'Ostia",
                 enemyName: 'Novices du Tibre',
-                enemyLevelRange: 'Niv. 1–2',
+                enemyLevelRange: 'Niv. 1 à 2',
                 enemyColor: '#f43f5e',
                 tacticalStyle: 'Jeu direct et tacles appuyés',
                 rewardDenarii: 140,
@@ -404,10 +412,10 @@
             {
                 id: 1,
                 roman: 'CHAPITRE II',
-                rankLabel: 'Rang II • Niv. 3–4',
+                rankLabel: 'Rang II • Niv. 3 à 4',
                 title: 'Les Catacombes de Naples',
                 enemyName: 'Spectres de Parthénope',
-                enemyLevelRange: 'Niv. 3–4',
+                enemyLevelRange: 'Niv. 3 à 4',
                 enemyColor: '#f97316',
                 tacticalStyle: 'Attaque empoisonnée et harcèlement',
                 rewardDenarii: 200,
@@ -432,10 +440,10 @@
             {
                 id: 2,
                 roman: 'CHAPITRE III',
-                rankLabel: 'Rang III • Niv. 5–6',
+                rankLabel: 'Rang III • Niv. 5 à 6',
                 title: 'Le Détroit de Messine',
                 enemyName: 'Corsaires de Charybde',
-                enemyLevelRange: 'Niv. 5–6',
+                enemyLevelRange: 'Niv. 5 à 6',
                 enemyColor: '#14b8a6',
                 tacticalStyle: 'Contre-attaque éclair et changement de strates',
                 rewardDenarii: 280,
@@ -460,10 +468,10 @@
             {
                 id: 3,
                 roman: 'CHAPITRE IV',
-                rankLabel: 'Rang IV • Niv. 7–8',
+                rankLabel: 'Rang IV • Niv. 7 à 8',
                 title: "Le Sanctuaire d'Aréthuse",
                 enemyName: 'Oracles de Syracuse',
-                enemyLevelRange: 'Niv. 7–8',
+                enemyLevelRange: 'Niv. 7 à 8',
                 enemyColor: '#6366f1',
                 tacticalStyle: 'Mur défensif géométrique et interception',
                 rewardDenarii: 380,
@@ -488,10 +496,10 @@
             {
                 id: 4,
                 roman: 'CHAPITRE V',
-                rankLabel: 'Rang V • Niv. 9–10',
+                rankLabel: 'Rang V • Niv. 9 à 10',
                 title: "L'Aqua-Colisée Impérial",
                 enemyName: 'Garde Prétorienne',
-                enemyLevelRange: 'Niv. 9–10',
+                enemyLevelRange: 'Niv. 9 à 10',
                 enemyColor: '#a855f7',
                 tacticalStyle: 'Élite impériale complète',
                 rewardDenarii: 600,
@@ -516,10 +524,10 @@
             {
                 id: 5,
                 roman: 'CHAPITRE VI • POSTGAME',
-                rankLabel: 'Rang VI • Niv. 12–14',
+                rankLabel: 'Rang VI • Niv. 12 à 14',
                 title: 'Le Trône de Neptune',
                 enemyName: "L'Armada Engloutie",
-                enemyLevelRange: 'Niv. 12–14',
+                enemyLevelRange: 'Niv. 12 à 14',
                 enemyColor: '#00e5ff',
                 isPostgame: true,
                 tacticalStyle: 'Légende des Abysses • Déluge de Neptune',
@@ -871,6 +879,7 @@
             } else {
                 document.getElementById('intro-btn-autoplay').textContent = '⏸ Lecture Auto : ON';
                 introAutoTimer = setInterval(() => {
+                    if (Salle.isOpen()) return;
                     introIndex = (introIndex + 1) % FOUNDERS_POOL.length;
                     renderIntroFounder();
                 }, 3200);
@@ -883,9 +892,9 @@
             sfx.whistle();
             switchView('menu');
         };
-        document.getElementById('btn-replay-intro').onclick = () => {
-            if (matchAnimId) cancelAnimationFrame(matchAnimId);
-            match = null;
+        document.getElementById('btn-replay-intro').onclick = async () => {
+            if (!(await confirmAbandon())) return;
+            abandonMatch();
             sfx.bubble();
             openIntroShowcase();
         };
@@ -946,7 +955,7 @@
             ribbonAutoScroll = setInterval(() => {
                 const track = document.getElementById('ribbon-cards-track');
                 const ribbon = document.getElementById('team-discovery-ribbon');
-                if (!track || ribbon.classList.contains('hidden')) return;
+                if (!track || ribbon.classList.contains('hidden') || Salle.isOpen()) return;
                 if (track.matches(':hover')) return;
                 if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) {
                     track.scrollTo({ left: 0, behavior: 'smooth' });
@@ -967,6 +976,8 @@
 
         function switchView(name) {
             views.forEach(v => document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name));
+            document.body.classList.toggle('in-match', name === 'match');
+            if (name === 'match') window.scrollTo(0, 0);
             document.getElementById('btn-home').classList.toggle('hidden', name === 'menu' || name === 'intro');
             document.getElementById('team-discovery-ribbon').classList.toggle('hidden', name === 'match' || name === 'intro');
             updateGlobalHUD();
@@ -992,6 +1003,10 @@
             document.getElementById('stat-wins').textContent = saveData.totalWins;
             document.getElementById('stat-chapters').textContent = `${Math.min(6, saveData.adventureChapter)}/6`;
             document.getElementById('stat-cups').textContent = saveData.cupsWon;
+        }
+
+        function friendlyPrize(chapIdx) {
+            return 90 + chapIdx * 45;
         }
 
         function openAdventureView() {
@@ -1034,7 +1049,7 @@
                                 </div>
                                 <div>
                                     <div class="text-[11px] bg-[#071326]/90 border border-slate-800 rounded px-2.5 py-1.5 text-[#F3AF21] mb-3">
-                                        Butin : +${chap.rewardDenarii} Deniers • ${rewards.join(' + ')}
+                                        ${completed ? `Butin déjà touché • Rejouer : +${friendlyPrize(idx)} Deniers en cas de victoire` : `Butin : +${chap.rewardDenarii} Deniers • ${rewards.join(' + ')}`}
                                     </div>
                                     ${unlocked ? `
                                         <button onclick="startChapterWithStory(${idx})" class="btn-abyss w-full py-2.5 rounded-lg ${isCurrent ? 'bg-gradient-to-r from-[#F3AF21] to-orange-500 text-slate-950 font-black' : 'bg-slate-800 text-[#38BDF8] font-bold'} font-title text-xs tracking-wider cursor-pointer">
@@ -1063,6 +1078,7 @@
 
             const container = document.getElementById('setup-content');
             container.innerHTML = `
+                <p class="text-xs text-slate-300">Élimination directe : une défaite renvoie au Tour 1, un match nul se rejoue.</p>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     ${cupRounds.map((r, idx) => {
                         const opp = CAMPAIGN_CHAPTERS[r.chapIdx];
@@ -1097,7 +1113,7 @@
             container.innerHTML = `
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     ${CAMPAIGN_CHAPTERS.map((chap, idx) => {
-                        const prize = 90 + idx * 45;
+                        const prize = friendlyPrize(idx);
                         return `
                             <div class="p-4 rounded-xl border border-slate-700 bg-[#071326]/85 flex flex-col justify-between">
                                 <div>
@@ -1549,6 +1565,8 @@
         let dialogueQueue = [];
         let dialogueCallback = null;
 
+        const isShown = (id) => !document.getElementById(id).classList.contains('hidden');
+
         function playStoryDialogues(lines, chapterTitle, stageLabel, onComplete) {
             dialogueQueue = [...lines];
             dialogueCallback = onComplete;
@@ -1604,7 +1622,7 @@
                 // Sous-menu (Techniques spéciales ou Choix du Gardien)
                 const subBtns = document.querySelectorAll('#duel-step-sub button[data-sub-dir]');
                 for (const b of subBtns) {
-                    if (b.dataset.subDir === dir && !b.disabled) {
+                    if (b.dataset.subDir.split(' ').includes(dir) && !b.disabled) {
                         b.click();
                         break;
                     }
@@ -1617,7 +1635,8 @@
             keys[e.code] = true;
             if (!match) return;
 
-            if (match.state === 'dialogue') {
+            // Pre-match and post-match dialogues (the latter runs while the match is 'ended').
+            if (match.state === 'dialogue' || isShown('story-dialogue-modal')) {
                 if (e.code === 'Space' || e.code === 'Enter') {
                     e.preventDefault();
                     advanceStoryDialogue();
@@ -1684,6 +1703,7 @@
             const d = btn.dataset.touchDir;
             btn.addEventListener('touchstart', (e) => { e.preventDefault(); touchDirState[d] = true; clickTarget = null; });
             btn.addEventListener('touchend', (e) => { e.preventDefault(); touchDirState[d] = false; });
+            btn.addEventListener('touchcancel', () => { touchDirState[d] = false; });
         });
         document.getElementById('mobile-btn-pass').onclick = () => {
             if (match && match.state === 'playing' && match.ball.owner && match.ball.owner.team === 'home') {
@@ -1705,70 +1725,234 @@
             document.getElementById('gamepad-status-badge').classList.add('hidden');
         });
 
-        function pollGamepad() {
+        function pollGamepad(frames = 1) {
             const pads = navigator.getGamepads ? navigator.getGamepads() : [];
             // Première manette réellement branchée (sur Steam Deck ou après reconnexion, elle n'est pas toujours en position 0).
             const gp = Array.from(pads || []).find(p => p && p.connected) || null;
             if (!gp) {
                 gpStickVec = { x: 0, y: 0 };
+                gpPrevButtons = [];
+                gpPrevDpad = { up: false, down: false, left: false, right: false };
                 return;
             }
             document.getElementById('gamepad-status-badge').classList.remove('hidden');
 
-            const isPressed = (idx) => gp.buttons[idx] && gp.buttons[idx].pressed;
-            const justPressed = (idx) => isPressed(idx) && !gpPrevButtons[idx];
+            const isPressed = (idx) => Boolean(gp.buttons[idx] && gp.buttons[idx].pressed);
+            const prevButtons = gpPrevButtons;
+            const prevDir = gpPrevDpad;
+            const justPressed = (idx) => isPressed(idx) && !prevButtons[idx];
 
             // Stick gauche + Croix directionnelle
-            const axX = Math.abs(gp.axes[0] || 0) > 0.22 ? gp.axes[0] : 0;
-            const axY = Math.abs(gp.axes[1] || 0) > 0.22 ? gp.axes[1] : 0;
+            const rawX = gp.axes[0] || 0;
+            const rawY = gp.axes[1] || 0;
+            const axX = Math.abs(rawX) > 0.22 ? rawX : 0;
+            const axY = Math.abs(rawY) > 0.22 ? rawY : 0;
             const dUp = isPressed(12);
             const dDown = isPressed(13);
             const dLeft = isPressed(14);
             const dRight = isPressed(15);
+            // Menus and duel cross also accept a firm push of the stick.
+            const dir = {
+                up: dUp || rawY < -0.6,
+                down: dDown || rawY > 0.6,
+                left: dLeft || rawX < -0.6,
+                right: dRight || rawX > 0.6
+            };
+
+            gpPrevButtons = gp.buttons.map(b => b.pressed);
+            gpPrevDpad = dir;
+
+            // The common menu owns the pad while it is open.
+            if (Salle.isOpen()) {
+                gpStickVec = { x: 0, y: 0 };
+                return;
+            }
 
             gpStickVec = {
                 x: axX !== 0 ? axX : (dRight ? 1 : (dLeft ? -1 : 0)),
                 y: axY !== 0 ? axY : (dDown ? 1 : (dUp ? -1 : 0))
             };
 
-            const justDUp = dUp && !gpPrevDpad.up;
-            const justDDown = dDown && !gpPrevDpad.down;
-            const justDLeft = dLeft && !gpPrevDpad.left;
-            const justDRight = dRight && !gpPrevDpad.right;
+            const just = {
+                up: dir.up && !prevDir.up,
+                down: dir.down && !prevDir.down,
+                left: dir.left && !prevDir.left,
+                right: dir.right && !prevDir.right
+            };
 
-            if (match) {
-                if (match.state === 'dialogue' && justPressed(0)) {
-                    advanceStoryDialogue();
-                } else if (match.state === 'ended' && justPressed(0)) {
-                    document.getElementById('end-btn-continue')?.click();
-                } else if (match.state === 'tactical') {
-                    if (justDUp) triggerTacticalDirection('up');
-                    if (justDLeft) triggerTacticalDirection('left');
-                    if (justDRight) triggerTacticalDirection('right');
-                    if (justDDown) triggerTacticalDirection('down');
-                    if (justPressed(1)) document.getElementById('drawer-back')?.click();
-                } else if (match.state === 'pass_aim') {
-                    // Déplacer le viseur de passe avec le stick gauche
-                    mouseArenaPos.x = Math.max(50, Math.min(AW - 50, mouseArenaPos.x + gpStickVec.x * 9));
-                    mouseArenaPos.y = Math.max(40, Math.min(AH - 40, mouseArenaPos.y + gpStickVec.y * 9));
-                    if (justPressed(0)) executeMapPassAt(mouseArenaPos.x, mouseArenaPos.y, match.pendingPassSkill || null);
-                    if (justPressed(1)) cancelPassAimMode();
-                } else if (match.state === 'playing') {
-                    if (justPressed(3) || justPressed(9)) openTacticalDock(false); // Bouton Y / Triangle, ou Start
-                    if (justPressed(4)) changeControlledPlayerStrata(-1); // LB -> Surface
-                    if (justPressed(5)) changeControlledPlayerStrata(1);  // RB -> Profond
-                    if (justPressed(0) && match.ball.owner && match.ball.owner.team === 'home') {
-                        // Bouton A / Croix : ouvre le viseur de passe sur carte
-                        const c = match.ball.owner;
-                        mouseArenaPos = { x: Math.min(AW - 90, c.x + 140), y: c.y };
-                        enterPassAimMode(null);
-                    }
-                }
+            const inArena = match && match.state !== 'ended' && match.state !== 'dialogue' && !isShown('story-dialogue-modal');
+            if (!inArena) {
+                navigateMenusByPad(just, justPressed);
+                return;
             }
 
-            gpPrevButtons = gp.buttons.map(b => b.pressed);
-            gpPrevDpad = { up: dUp, down: dDown, left: dLeft, right: dRight };
+            setPadFocus(null);
+            if (match.state === 'tactical') {
+                if (just.up) triggerTacticalDirection('up');
+                if (just.left) triggerTacticalDirection('left');
+                if (just.right) triggerTacticalDirection('right');
+                if (just.down) triggerTacticalDirection('down');
+                if (justPressed(1)) document.getElementById('drawer-back')?.click();
+            } else if (match.state === 'pass_aim') {
+                // Déplacer le viseur de passe avec le stick gauche
+                mouseArenaPos.x = Math.max(50, Math.min(AW - 50, mouseArenaPos.x + gpStickVec.x * 9 * frames));
+                mouseArenaPos.y = Math.max(40, Math.min(AH - 40, mouseArenaPos.y + gpStickVec.y * 9 * frames));
+                if (justPressed(0)) executeMapPassAt(mouseArenaPos.x, mouseArenaPos.y, match.pendingPassSkill || null);
+                else if (justPressed(1)) cancelPassAimMode();
+            } else if (match.state === 'playing') {
+                if (justPressed(3)) openTacticalDock(false); // Bouton Y / Triangle
+                if (justPressed(4)) changeControlledPlayerStrata(-1); // LB -> Surface
+                if (justPressed(5)) changeControlledPlayerStrata(1);  // RB -> Profond
+                if (justPressed(0) && match.ball.owner && match.ball.owner.team === 'home') {
+                    // Bouton A / Croix : ouvre le viseur de passe sur carte
+                    const c = match.ball.owner;
+                    mouseArenaPos = { x: Math.min(AW - 90, c.x + 140), y: c.y };
+                    enterPassAimMode(null);
+                }
+            }
         }
+
+        /**
+         * Gamepad navigation for every screen outside the arena (title, team, shop, dialogues, results).
+         */
+        const PAD_COLORS = ['#0F2A6B', '#F3AF21', '#38BDF8', '#be123c', '#047857', '#6d28d9', '#c2410c', '#0f172a'];
+        let padFocus = null;
+        let padActive = false;
+        let padContextKey = '';
+        let padLastPoint = { x: 0, y: 0 };
+
+        function getPadContext() {
+            const byId = (id) => document.getElementById(id);
+            if (isShown('story-dialogue-modal') && match) {
+                return { key: 'story', roots: [byId('story-dialogue-modal')] };
+            }
+            if (match) {
+                return isShown('match-end-modal') ? { key: 'end', roots: [byId('match-end-modal')] } : null;
+            }
+            const name = views.find(v => isShown(`view-${v}`));
+            if (!name) return null;
+            const back = { setup: 'setup-btn-back', locker: 'locker-btn-back', intro: 'intro-btn-skip' }[name];
+            const first = { menu: 'menu-btn-adventure', intro: 'intro-btn-next' }[name];
+            return {
+                key: name,
+                roots: [byId(`view-${name}`), byId('team-discovery-ribbon'), document.querySelector('body > header')],
+                first: first ? byId(first) : null,
+                back: back ? byId(back) : null
+            };
+        }
+
+        function isPadUsable(el) {
+            return Boolean(el && el.isConnected && !el.disabled && el.getClientRects().length);
+        }
+
+        function getPadCandidates(ctxPad) {
+            return ctxPad.roots.flatMap(root =>
+                Array.from(root.querySelectorAll('button, select, input[type="color"], [onclick]')).filter(isPadUsable));
+        }
+
+        function centerOf(el) {
+            const r = el.getBoundingClientRect();
+            return { x: r.left + r.width / 2 + window.scrollX, y: r.top + r.height / 2 + window.scrollY };
+        }
+
+        function setPadFocus(el) {
+            if (padFocus && padFocus !== el) padFocus.classList.remove('gp-focus');
+            padFocus = el;
+            if (!el) return;
+            el.classList.add('gp-focus');
+            el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            padLastPoint = centerOf(el);
+        }
+
+        function nearestCandidate(list, point) {
+            let best = list[0] || null;
+            let bestD = Infinity;
+            list.forEach(el => {
+                const c = centerOf(el);
+                const d = Math.hypot(c.x - point.x, c.y - point.y);
+                if (d < bestD) { bestD = d; best = el; }
+            });
+            return best;
+        }
+
+        function movePadFocus(list, dir) {
+            const from = centerOf(padFocus);
+            let best = null;
+            let bestScore = Infinity;
+            list.forEach(el => {
+                if (el === padFocus) return;
+                const to = centerOf(el);
+                const dx = to.x - from.x;
+                const dy = to.y - from.y;
+                const ahead = dir === 'up' ? -dy : (dir === 'down' ? dy : (dir === 'left' ? -dx : dx));
+                if (ahead < 6) return;
+                const aside = (dir === 'up' || dir === 'down') ? Math.abs(dx) : Math.abs(dy);
+                const score = ahead + aside * 2.5;
+                if (score < bestScore) { bestScore = score; best = el; }
+            });
+            if (best) setPadFocus(best);
+        }
+
+        function activatePadFocus() {
+            const el = padFocus;
+            if (!isPadUsable(el)) return;
+            if (el.tagName === 'SELECT') {
+                el.selectedIndex = (el.selectedIndex + 1) % el.options.length;
+                el.dispatchEvent(new Event('change'));
+            } else if (el.type === 'color') {
+                const at = PAD_COLORS.findIndex(c => c.toLowerCase() === el.value.toLowerCase());
+                el.value = PAD_COLORS[(at + 1) % PAD_COLORS.length].toLowerCase();
+                el.dispatchEvent(new Event('change'));
+            } else {
+                el.click();
+            }
+        }
+
+        function navigateMenusByPad(just, justPressed) {
+            const ctxPad = getPadContext();
+            if (!ctxPad) { setPadFocus(null); return; }
+            const moved = ['up', 'down', 'left', 'right'].find(d => just[d]);
+            const ok = justPressed(0);
+            const back = justPressed(1);
+            const tabStep = justPressed(5) ? 1 : (justPressed(4) ? -1 : 0);
+            const any = Boolean(moved || ok || back || tabStep);
+            if (!padActive && !any) return;
+
+            const list = getPadCandidates(ctxPad);
+            const wasActive = padActive;
+            padActive = true;
+            const sameScreen = ctxPad.key === padContextKey;
+            if (!sameScreen || !list.includes(padFocus)) {
+                // Same screen re-rendered: stay where we were. New screen: take its main button.
+                const fallback = ctxPad.first || list[0] || null;
+                setPadFocus(sameScreen && wasActive ? nearestCandidate(list, padLastPoint) : fallback);
+                padContextKey = ctxPad.key;
+            }
+
+            if (back) {
+                ctxPad.back?.click();
+            } else if (tabStep && ctxPad.key === 'locker') {
+                const tabs = Array.from(document.querySelectorAll('.locker-tab'));
+                const at = tabs.findIndex(t => t.dataset.tab === activeLockerTab);
+                tabs[(at + tabStep + tabs.length) % tabs.length].click();
+            } else if (moved) {
+                if (wasActive && sameScreen) movePadFocus(list, moved);
+            } else if (ok && (wasActive || ctxPad.key === 'story' || ctxPad.key === 'end')) {
+                // On a first press in a menu, only show the cursor.
+                activatePadFocus();
+            }
+        }
+
+        window.addEventListener('pointerdown', () => { padActive = false; setPadFocus(null); });
+
+        let padClock = null;
+        function gamepadLoop(now) {
+            const frames = padClock === null ? 1 : Math.min(6, (now - padClock) / (1000 / 60));
+            padClock = now;
+            pollGamepad(frames);
+            requestAnimationFrame(gamepadLoop);
+        }
+        requestAnimationFrame(gamepadLoop);
 
         document.getElementById('btn-z-up').onclick = () => changeControlledPlayerStrata(-1);
         document.getElementById('btn-z-down').onclick = () => changeControlledPlayerStrata(1);
@@ -1981,7 +2165,7 @@
             const chap = CAMPAIGN_CHAPTERS[chapIdx];
             const formCoords = FORMATIONS[saveData.formation].coords;
 
-            const homePlayers = saveData.roster.slice(0, 6).map((rp, i) => {
+            let homePlayers = saveData.roster.slice(0, 6).map((rp, i) => {
                 const eff = getEffectiveStats(rp);
                 return {
                     uid: `home_${i}`,
@@ -2010,6 +2194,7 @@
                     matchXP: 0
                 };
             });
+            const standIn = ensureSingleKeeper(homePlayers);
 
             const awayForm = [
                 { x: 610, y: 185 }, { x: 610, y: 395 }, { x: 665, y: 290 },
@@ -2026,6 +2211,7 @@
                 skinColor: '#fed7aa',
                 visorColor: '#F3AF21',
                 stats: { ...ep.stats },
+                baseStats: ep.stats,
                 maxEnd: ep.stats.END,
                 end: ep.stats.END,
                 skills: [...ep.skills],
@@ -2074,8 +2260,16 @@
                     layer: Math.random()
                 })),
                 particles: [],
-                floatingLogs: []
+                floatingLogs: [],
+                timers: [],
+                bannerTimer: null
             };
+            applyDifficulty();
+            if (standIn) addMatchFloatingText(AW / 2, AH * 0.3, `Aucun gardien titulaire : ${standIn.name} garde la cage !`, '#F3AF21');
+            dialogueQueue = [];
+            dialogueCallback = null;
+            document.getElementById('story-dialogue-modal').classList.add('hidden');
+            canvas.style.cursor = 'default';
 
             switchView('match');
             document.getElementById('hud-home-name').textContent = saveData.clubName.toUpperCase();
@@ -2091,8 +2285,81 @@
             updateMatchHUD();
 
             if (matchAnimId) cancelAnimationFrame(matchAnimId);
-            matchLoop();
+            loopLast = null;
+            loopLag = 0;
+            drawArena25D();
+            matchAnimId = requestAnimationFrame(matchLoop);
         };
+
+        /**
+         * Exactly one goalkeeper per team: without any, a shot on goal would never be resolved.
+         * Roster roles are left untouched, this only affects the current match.
+         * Returns the stand-in when nobody among the starters was a goalkeeper.
+         */
+        function ensureSingleKeeper(team) {
+            const keepers = team.filter(p => p.role === 'GAR');
+            if (keepers.length === 1) return null;
+            const pool = keepers.length ? keepers : team;
+            const keeper = pool.reduce((best, p) => (p.stats.ARR >= best.stats.ARR ? p : best));
+            keepers.forEach(p => { if (p !== keeper) p.role = 'DEF'; });
+            if (keepers.length) return null;
+            keeper.role = 'GAR';
+            const goalSlot = team[team.length - 1];
+            ['x', 'y', 'homeX', 'homeY'].forEach(k => { [keeper[k], goalSlot[k]] = [goalSlot[k], keeper[k]]; });
+            return keeper;
+        }
+
+        // Difficulty only changes the opponent's stats; 'normal' keeps the original values.
+        const DIFFICULTY_FACTOR = { facile: 0.88, normal: 1, difficile: 1.12 };
+
+        function applyDifficulty() {
+            if (!match) return;
+            const factor = DIFFICULTY_FACTOR[Salle.difficulty()] || 1;
+            match.players.filter(p => p.team === 'away').forEach(p => {
+                Object.entries(p.baseStats).forEach(([k, v]) => {
+                    if (k !== 'END') p.stats[k] = Math.max(1, Math.round(v * factor));
+                });
+            });
+        }
+
+        // Timers counted in game time: they freeze with the game and die with the match.
+        const STEP_MS = 1000 / 60;
+
+        function matchDelay(ms, fn) {
+            const timer = { ms, fn };
+            match.timers.push(timer);
+            return timer;
+        }
+
+        function tickMatchTimers() {
+            const due = [];
+            match.timers = match.timers.filter(timer => {
+                timer.ms -= STEP_MS;
+                if (timer.ms > 0) return true;
+                due.push(timer);
+                return false;
+            });
+            due.forEach(timer => timer.fn());
+        }
+
+        function abandonMatch() {
+            if (matchAnimId) cancelAnimationFrame(matchAnimId);
+            matchAnimId = null;
+            match = null;
+            dialogueQueue = [];
+            dialogueCallback = null;
+            clearMovementState(false);
+            ['tactical-dock', 'pass-aim-banner', 'shot-outcome-banner', 'tsubasa-clash-overlay', 'match-end-modal', 'story-dialogue-modal']
+                .forEach(id => document.getElementById(id).classList.add('hidden'));
+            canvas.style.cursor = 'default';
+        }
+
+        // A finished match is already saved: only an unfinished one needs a confirmation.
+        function confirmAbandon() {
+            if (!match || match.state === 'ended') return Promise.resolve(true);
+            return Salle.confirm('Abandonner le match en cours ?\nNi score, ni XP, ni Deniers ne seront enregistrés.',
+                { ok: 'Abandonner', cancel: 'Continuer le match' });
+        }
 
         function resetPositionsAfterGoal(kickoffTeam) {
             clearMovementState(true);
@@ -2137,14 +2404,13 @@
         /**
          * Bannière grand format de dénouement de tir (But / Arrêt Capté / Ballon Repoussé)
          */
-        let shotBannerTimer = null;
         function showShotOutcomeBanner(type, tag, title, subtitle) {
             const el = document.getElementById('shot-outcome-banner');
             const tagEl = document.getElementById('shot-outcome-tag');
             const titleEl = document.getElementById('shot-outcome-title');
             const subEl = document.getElementById('shot-outcome-sub');
 
-            if (shotBannerTimer) clearTimeout(shotBannerTimer);
+            if (match.bannerTimer) match.timers = match.timers.filter(t => t !== match.bannerTimer);
 
             if (type === 'goal') {
                 el.className = 'pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-2xl rounded-2xl px-5 py-3.5 text-center shadow-2xl border-2 border-[#F3AF21] bg-gradient-to-r from-amber-950/95 via-[#0F2A6B]/95 to-amber-950/95 z-30';
@@ -2165,9 +2431,9 @@
             subEl.textContent = subtitle;
             el.classList.remove('hidden');
 
-            shotBannerTimer = setTimeout(() => {
+            match.bannerTimer = matchDelay(2600, () => {
                 el.classList.add('hidden');
-            }, 2600);
+            });
         }
 
         /**
@@ -2190,12 +2456,21 @@
             const carrier = match.ball.owner;
             if (!carrier) return;
 
+            // The player can only give orders to his own carrier; the opponent acts when he is engaged.
+            if (carrier.team === 'away' && !isForced) {
+                addMatchFloatingText(carrier.x, carrier.y - 40, 'BALLON ADVERSE : ALLEZ AU CONTACT !', '#fb7185');
+                return;
+            }
+
             clearMovementState(true);
 
             if (carrier.team === 'away') {
                 resolveAITacticalTurn(carrier, engaged);
                 return;
             }
+
+            // A manual order faces the same markers as a forced encounter.
+            if (!isForced) engaged = getEngagedOpponents(carrier);
 
             match.state = 'tactical';
             if (isForced) sfx.encounter();
@@ -2268,7 +2543,6 @@
                 clearMovementState(true);
                 if (engaged.length === 0) {
                     match.state = 'playing';
-                    match.duelCooldown = 70;
                 } else {
                     resolveDribbleDuel(carrier, engaged, null);
                 }
@@ -2281,6 +2555,8 @@
             };
             document.getElementById('act-skills').onclick = () => openSkillsDrawer(carrier, engaged);
         }
+
+        const CARRIER_SKILL_CATS = ['TIR', 'DRI', 'PAS'];
 
         function openSkillsDrawer(carrier, engaged) {
             const avail = carrier.skills.map(id => SKILLS_DB[id]).filter(Boolean);
@@ -2302,7 +2578,8 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                     ${avail.map((sk, idx) => {
-                        const ok = carrier.end >= sk.cost;
+                        const usable = CARRIER_SKILL_CATS.includes(sk.cat);
+                        const ok = usable && carrier.end >= sk.cost;
                         const dm = dirMeta[idx] || dirMeta[0];
                         return `
                             <button data-sub-dir="${dm.dir}" onclick="triggerDockSkill('${sk.id}')" ${!ok ? 'disabled' : ''} class="btn-abyss p-2 rounded-xl border text-left ${
@@ -2313,7 +2590,7 @@
                                     <span class="font-bold text-xs text-[#F3AF21] truncate">${dm.arrow} ${sk.name}</span>
                                     <span class="text-[10px] font-tech text-white shrink-0 ml-1">[${dm.num}] ${sk.cost} END</span>
                                 </div>
-                                <div class="text-[10px] text-slate-300 mt-0.5 truncate">${sk.desc}</div>
+                                <div class="text-[10px] text-slate-300 mt-0.5 truncate">${usable ? sk.desc : 'Technique de défense : pas avec le ballon.'}</div>
                             </button>
                         `;
                     }).join('')}
@@ -2327,7 +2604,7 @@
 
             window.triggerDockSkill = (skId) => {
                 const sk = SKILLS_DB[skId];
-                if (!sk || carrier.end < sk.cost) return;
+                if (!sk || !CARRIER_SKILL_CATS.includes(sk.cat) || carrier.end < sk.cost) return;
 
                 if (sk.cat === 'PAS') {
                     enterPassAimMode(sk);
@@ -2377,25 +2654,24 @@
 
             const leftEl = document.getElementById('clash-left-val');
             const rightEl = document.getElementById('clash-right-val');
-            let step = 0;
             const totalSteps = 16;
 
-            const interval = setInterval(() => {
-                step++;
-                const ratio = step / totalSteps;
-                leftEl.textContent = Math.round(opts.leftTarget * ratio);
-                rightEl.textContent = Math.round(opts.rightTarget * ratio);
+            for (let step = 1; step <= totalSteps; step++) {
+                matchDelay(38 * step, () => {
+                    const ratio = step / totalSteps;
+                    leftEl.textContent = Math.round(opts.leftTarget * ratio);
+                    rightEl.textContent = Math.round(opts.rightTarget * ratio);
 
-                if (step >= totalSteps) {
-                    clearInterval(interval);
-                    sfx.impact();
-                    document.getElementById('clash-verdict').textContent = opts.verdictText;
-                    setTimeout(() => {
-                        overlay.classList.add('hidden');
-                        onFinish();
-                    }, 880);
-                }
-            }, 38);
+                    if (step === totalSteps) {
+                        sfx.impact();
+                        document.getElementById('clash-verdict').textContent = opts.verdictText;
+                        matchDelay(880, () => {
+                            overlay.classList.add('hidden');
+                            onFinish();
+                        });
+                    }
+                });
+            }
         }
 
         function resolveDribbleDuel(carrier, opponents, skill) {
@@ -2502,17 +2778,18 @@
             document.getElementById('duel-actor-end').textContent = `END ${Math.floor(keeper.end)}/${keeper.maxEnd}`;
 
             const hasLeviathan = keeper.skills.includes('arret_leviathan') && keeper.end >= 22;
+            const shownArr = Math.max(1, keeper.stats.ARR - (keeper.poisonTimer > 0 ? 5 : 0));
 
             subRow.innerHTML = `
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <button data-sub-dir="up" onclick="executeKeeperChoice('catch', false)" class="btn-abyss p-2.5 rounded-xl bg-sky-950/90 hover:bg-sky-900 border-2 border-[#38BDF8]/70 text-left cursor-pointer">
                         <div class="font-title font-bold text-xs text-[#38BDF8]">⬆️ [1] CAPTER LE BALLON</div>
-                        <div class="text-[11px] text-slate-300">ARR <strong>${keeper.stats.ARR}</strong> • Bloque et relance</div>
+                        <div class="text-[11px] text-slate-300">ARR <strong>${shownArr}</strong> • Bloque et relance</div>
                     </button>
 
-                    <button data-sub-dir="down" onclick="executeKeeperChoice('punch', false)" class="btn-abyss p-2.5 rounded-xl bg-amber-950/90 hover:bg-amber-900 border-2 border-[#F3AF21]/70 text-left cursor-pointer">
-                        <div class="font-title font-bold text-xs text-[#F3AF21]">⬇️ [2] REPOUSSER DES POINGS</div>
-                        <div class="text-[11px] text-emerald-300">ARR +25% (<strong>~${Math.round(keeper.stats.ARR * 1.25)}</strong>) • Renvoie le ballon</div>
+                    <button data-sub-dir="left down" onclick="executeKeeperChoice('punch', false)" class="btn-abyss p-2.5 rounded-xl bg-amber-950/90 hover:bg-amber-900 border-2 border-[#F3AF21]/70 text-left cursor-pointer">
+                        <div class="font-title font-bold text-xs text-[#F3AF21]">⬅️ [2] REPOUSSER DES POINGS</div>
+                        <div class="text-[11px] text-emerald-300">ARR +25% (<strong>~${Math.round(shownArr * 1.25)}</strong>) • Renvoie le ballon</div>
                     </button>
 
                     <button data-sub-dir="right" onclick="executeKeeperChoice('catch', true)" ${!hasLeviathan ? 'disabled' : ''} class="btn-abyss p-2.5 rounded-xl border-2 text-left ${
@@ -2584,7 +2861,6 @@
                     } else {
                         match.scoreAway++;
                     }
-                    if (shotData.skill && shotData.skill.effect === 'poison') keeper.poisonTimer = 650;
 
                     showShotOutcomeBanner(
                         'goal',
@@ -2594,12 +2870,12 @@
                     );
 
                     match.ball.flightData = null;
-                    setTimeout(() => {
-                        if (match && match.state !== 'ended') {
+                    matchDelay(1150, () => {
+                        if (match.state !== 'ended') {
                             resetPositionsAfterGoal(scorerTeam === 'home' ? 'away' : 'home');
                             match.state = 'playing';
                         }
-                    }, 1150);
+                    });
                 } else if (outcome === 'catch') {
                     sfx.bubble();
                     if (keeper.team === 'home') keeper.matchXP += 28;
@@ -2702,7 +2978,7 @@
         function updateMatchSimulation() {
             if (!match) return;
 
-            pollGamepad();
+            tickMatchTimers();
 
             if (match.slowMoTimer > 0) match.slowMoTimer--;
             if (match.goalNetShake.timer > 0) match.goalNetShake.timer--;
@@ -2976,6 +3252,10 @@
             } else if (fd.type === 'shot' && dist <= speed + 6) {
                 // Arrivée devant la cage -> bascule sur Vue 2 (Duel Gardien)
                 const keeper = match.players.find(p => p.team !== fd.from.team && p.role === 'GAR');
+                if (keeper && fd.skill && fd.skill.effect === 'poison') {
+                    keeper.poisonTimer = 650;
+                    addMatchFloatingText(keeper.x, keeper.y - 40, 'VENIN ! ARR -5', '#c084fc');
+                }
                 if (keeper && keeper.team === 'home') {
                     openKeeperReactionDock(fd, keeper);
                 } else if (keeper) {
@@ -3070,8 +3350,11 @@
                 saveData.totalWins++;
                 if (match.modeType === 'adventure') {
                     const chap = match.chap;
-                    saveData.denarii += chap.rewardDenarii;
-                    rewardNotes.push(`+${chap.rewardDenarii} Deniers gagnés !`);
+                    // The chapter loot is paid once; a replay pays like a friendly match.
+                    const firstClear = match.chapIdx >= saveData.adventureChapter;
+                    const loot = firstClear ? chap.rewardDenarii : friendlyPrize(match.chapIdx);
+                    saveData.denarii += loot;
+                    rewardNotes.push(firstClear ? `+${loot} Deniers gagnés !` : `Chapitre rejoué : +${loot} Deniers.`);
                     if (chap.rewardSkill && !saveData.unlockedSkills.includes(chap.rewardSkill)) {
                         saveData.unlockedSkills.push(chap.rewardSkill);
                         rewardNotes.push(`Technique apprise : ${SKILLS_DB[chap.rewardSkill].name} !`);
@@ -3095,13 +3378,21 @@
                         rewardNotes.push('CHAMPIONS DE LA COUPE DES ABYSSES !');
                     }
                 } else {
-                    const friendlyPrize = 90 + match.chapIdx * 45;
-                    saveData.denarii += friendlyPrize;
-                    rewardNotes.push(`+${friendlyPrize} Deniers d'entraînement (conservés pour toute l'aventure) !`);
+                    const prize = friendlyPrize(match.chapIdx);
+                    saveData.denarii += prize;
+                    rewardNotes.push(`+${prize} Deniers d'entraînement (conservés pour toute l'aventure) !`);
                 }
             } else {
                 saveData.denarii += 35;
                 rewardNotes.push('+35 Deniers de participation.');
+                if (match.modeType === 'tournament') {
+                    if (draw) {
+                        rewardNotes.push('Match nul : ce tour de Coupe est à rejouer.');
+                    } else {
+                        saveData.tournamentRound = 0;
+                        rewardNotes.push('Éliminés : la Coupe repart au Tour 1.');
+                    }
+                }
             }
 
             persistSave();
@@ -3129,8 +3420,7 @@
         }
 
         document.getElementById('end-btn-continue').onclick = () => {
-            if (matchAnimId) cancelAnimationFrame(matchAnimId);
-            match = null;
+            abandonMatch();
             switchView('menu');
         };
 
@@ -3502,9 +3792,27 @@
             ctx.fill();
         }
 
-        function matchLoop() {
+        let loopLast = null;
+        let loopLag = 0;
+
+        function matchLoop(now) {
             if (!match) return;
-            updateMatchSimulation();
+            if (Salle.isOpen()) {
+                // Pause menu or confirmation: nothing moves, nothing stays held.
+                loopLast = null;
+                loopLag = 0;
+                clearMovementState(false);
+                document.body.classList.add('game-frozen');
+            } else {
+                document.body.classList.remove('game-frozen');
+                // Same speed on any screen refresh rate; a long hitch is not replayed.
+                loopLag += loopLast === null ? STEP_MS : Math.min(100, now - loopLast);
+                loopLast = now;
+                while (loopLag >= STEP_MS - 1) {
+                    updateMatchSimulation();
+                    loopLag -= STEP_MS;
+                }
+            }
             drawArena25D();
             matchAnimId = requestAnimationFrame(matchLoop);
         }
@@ -3521,32 +3829,81 @@
 
         document.getElementById('setup-btn-back').onclick = () => { sfx.bubble(); switchView('menu'); };
         document.getElementById('locker-btn-back').onclick = () => { sfx.bubble(); switchView('menu'); };
-        document.getElementById('btn-home').onclick = () => {
-            if (matchAnimId) cancelAnimationFrame(matchAnimId);
-            match = null;
-            sfx.bubble();
+        function goToTitle() {
+            stopIntroAutoplay();
+            abandonMatch();
             switchView('menu');
+        }
+
+        document.getElementById('btn-home').onclick = async () => {
+            if (!(await confirmAbandon())) return;
+            sfx.bubble();
+            goToTitle();
         };
 
+        function updateAudioButton() {
+            const silent = sfx.muted || sfx.level <= 0;
+            document.getElementById('audio-icon').textContent = silent ? '🔇' : '🔊';
+            document.getElementById('audio-label').textContent = sfx.muted ? 'Audio : OFF' : (silent ? 'Audio : 0 %' : 'Audio : ON');
+        }
         document.getElementById('btn-audio').onclick = () => {
-            const muted = sfx.toggle();
-            document.getElementById('audio-icon').textContent = muted ? '🔇' : '🔊';
-            document.getElementById('audio-label').textContent = muted ? 'Audio : OFF' : 'Audio : ON';
+            sfx.toggle();
+            updateAudioButton();
         };
 
-        document.getElementById('btn-reset-save').onclick = () => {
-            document.getElementById('confirm-modal').classList.remove('hidden');
-        };
-        document.getElementById('confirm-cancel').onclick = () => {
-            document.getElementById('confirm-modal').classList.add('hidden');
-        };
-        document.getElementById('confirm-ok').onclick = () => {
+        document.getElementById('btn-reset-save').onclick = async () => {
+            const yes = await Salle.confirm("Réinitialiser la sauvegarde ?\nAventure, Coupe, Deniers, recrues, niveaux et équipements seront effacés.",
+                { ok: 'Effacer tout' });
+            if (!yes) return;
             saveData = createInitialSave();
             persistSave();
-            document.getElementById('confirm-modal').classList.add('hidden');
             sfx.impact();
             openIntroShowcase();
         };
+        document.getElementById('menu-btn-portal').onclick = () => Salle.goPortal();
+
+        let sliderLevel = null;
+        Salle.init({
+            id: 'abyss-ball-mare-nostrum',
+            music: false,
+            sfx: true,
+            onVolume: (volume) => {
+                // Moving the slider turns the sound back on; the default (80 %) is the original loudness.
+                if (sliderLevel !== null && sliderLevel !== volume.sfx) sfx.setMuted(false);
+                sliderLevel = volume.sfx;
+                sfx.level = volume.sfx * 1.25;
+                updateAudioButton();
+            },
+            difficulty: true,
+            onDifficulty: () => applyDifficulty(),
+            controls: [
+                ['Nager', 'Z Q S D ou flèches', 'Stick ou croix'],
+                ['Passe sur la carte', 'Clic gauche', 'A, viser au stick, A'],
+                ['Ordre / duel (avec le ballon)', 'Espace', 'Y'],
+                ['Choix dans le duel', 'Flèches ou 1 à 4', 'Croix ou stick'],
+                ['Strate : surface / fond', 'R / E', 'LB / RB'],
+                ['Annuler, retour', 'Échap', 'B'],
+                ['Dialogues, fin de match', 'Entrée ou Espace', 'A'],
+                ['Menus, vestiaire, boutique', 'Souris', 'Croix, A, B, LB / RB'],
+                ['Plein écran', 'F', '-'],
+                ['Pause et réglages', 'Échap', 'Start']
+            ],
+            onPause: () => {
+                clearMovementState(false);
+                gpStickVec = { x: 0, y: 0 };
+                document.body.classList.add('game-frozen');
+            },
+            onResume: () => document.body.classList.remove('game-frozen'),
+            onTitle: goToTitle,
+            leaveWarning: 'Un match non terminé est perdu : ni score, ni XP, ni Deniers.\nLe club (effectif, Deniers, Aventure, Coupe) reste sauvegardé.',
+            // Escape first closes the pass sight or the technique drawer.
+            canOpenByKey: () => {
+                if (!match) return true;
+                if (match.state === 'pass_aim') return false;
+                return !(match.state === 'tactical' && isShown('duel-step-sub') && document.getElementById('drawer-back'));
+            },
+            button: { top: '8px', right: '8px' }
+        });
 
         window.onload = () => {
             updateGlobalHUD();

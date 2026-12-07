@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABYSS BALL : Mare Nostrum - Sport-RPG Subaquatique</title>
+    <meta name="description" content="ABYSS BALL : Mare Nostrum - sport-RPG subaquatique dans le navigateur : 16 joueurs latins, aventure, tournoi, duels de tir à la Captain Tsubasa. Clavier, manette ou tactile.">
+    <meta name="theme-color" content="#071326">
+    <meta property="og:title" content="ABYSS BALL : Mare Nostrum">
+    <meta property="og:description" content="Sport-RPG subaquatique jouable dans le navigateur, au clavier, à la manette ou au doigt.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://abyss-ball-mare-nostrum.vercel.app">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="css/tailwind.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700;800&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --abyss-deep: #071326;
+            --abyss-night: #0F2A6B;
+            --imperial-gold: #F3AF21;
+            --bio-cyan: #38BDF8;
+        }
+        body {
+            background: radial-gradient(circle at 50% 0%, #0F2A6B 0%, #071326 84%);
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        .font-title { font-family: 'Cinzel', serif; }
+        .font-tech { font-family: 'Orbitron', sans-serif; }
+        .glass-panel {
+            background: linear-gradient(165deg, rgba(15, 42, 107, 0.88) 0%, rgba(7, 19, 38, 0.96) 100%);
+            border: 1px solid rgba(56, 189, 248, 0.34);
+            box-shadow: 0 14px 42px rgba(0, 0, 0, 0.74), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+        }
+        .gold-border {
+            border: 1px solid rgba(243, 175, 33, 0.7);
+            box-shadow: 0 0 24px rgba(243, 175, 33, 0.2);
+        }
+        .btn-abyss {
+            transition: all 0.13s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-abyss:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.14);
+        }
+        .btn-abyss:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+        canvas#arenaCanvas {
+            border-radius: 16px;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.52), 0 24px 60px rgba(0, 0, 0, 0.9);
+            max-width: 100%;
+            height: auto;
+        }
+        @keyframes speedLines {
+            0% { background-position: 0 0; }
+            100% { background-position: 200px 0; }
+        }
+        .tsubasa-clash-bg {
+            background: repeating-linear-gradient(
+                90deg,
+                rgba(56, 189, 248, 0.22) 0px,
+                rgba(56, 189, 248, 0.22) 12px,
+                rgba(243, 175, 33, 0.18) 12px,
+                rgba(243, 175, 33, 0.18) 24px
+            );
+            animation: speedLines 0.55s linear infinite;
+        }
+        .ticker-track {
+            display: flex;
+            gap: 0.65rem;
+            overflow-x: auto;
+            scroll-behavior: smooth;
+            scrollbar-width: none;
+        }
+        .ticker-track::-webkit-scrollbar { display: none; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #071326; }
+        ::-webkit-scrollbar-thumb { background: #0F2A6B; border-radius: 99px; }
+    </style>
+</head>
+<body class="flex flex-col justify-between p-2 sm:p-4">
+
+    <!-- ========================================================================= -->
+    <!-- BARRE SUPÉRIEURE IMPÉRIALE                                                -->
+    <!-- ========================================================================= -->
+    <header class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2.5 mb-2.5 px-1">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-sky-400 via-blue-800 to-slate-950 flex items-center justify-center border-2 border-[#F3AF21] shadow-lg">
+                <span class="text-lg">🔱</span>
+            </div>
+            <div>
+                <h1 class="font-title text-base sm:text-xl font-black tracking-wider text-[#F3AF21] drop-shadow">
+                    ABYSS BALL : MARE NOSTRUM
+                </h1>
+                <p class="text-[11px] uppercase tracking-widest text-[#38BDF8]/85 -mt-1">Sport-RPG Subaquatique • Arène Sphérique 2.5D</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <div id="gamepad-status-badge" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-950/90 border border-emerald-400/60 text-[11px] font-tech text-emerald-300">
+                🎮 MANETTE ACTIVE
+            </div>
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#071326]/90 border border-[#F3AF21]/45 text-xs">
+                <span id="header-club-name" class="text-[#38BDF8] font-bold">Légion d'Ostia</span>
+                <span class="text-slate-600">|</span>
+                <span class="text-emerald-300 font-tech font-bold">NIV MOY. <span id="header-avg-lvl">1</span></span>
+                <span class="text-slate-600">|</span>
+                <span class="text-[#F3AF21] font-tech font-bold"><span id="header-denarii">250</span> Deniers</span>
+            </div>
+            <button id="btn-replay-intro" class="btn-abyss px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-xs font-bold text-[#F3AF21] border border-[#F3AF21]/50 cursor-pointer" title="Présentation des 6 fondateurs">
+                🎬 Revoir l'Intro
+            </button>
+            <button id="btn-home" class="hidden btn-abyss px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-600 cursor-pointer">
+                Menu Principal
+            </button>
+            <button id="btn-audio" class="btn-abyss px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs font-semibold text-[#38BDF8] border border-sky-700/60 flex items-center gap-1.5 cursor-pointer">
+                <span id="audio-icon">🔊</span>
+                <span id="audio-label">Audio : ON</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ========================================================================= -->
+    <!-- BANDEAU DÉFILANT « DÉCOUVRIR L'ÉQUIPE »                                   -->
+    <!-- ========================================================================= -->
+    <section id="team-discovery-ribbon" class="w-full max-w-6xl mx-auto mb-3 glass-panel rounded-xl px-3 py-2 flex items-center gap-2">
+        <div class="shrink-0 flex flex-col justify-center pr-2 border-r border-sky-500/25">
+            <span class="text-[9px] font-tech uppercase tracking-widest text-[#F3AF21]">Découvrir l'Équipe</span>
+            <span id="ribbon-club-sub" class="font-title text-xs font-bold text-white">Légion d'Ostia</span>
+        </div>
+
+        <button id="ribbon-prev" class="btn-abyss w-7 h-10 rounded-lg bg-[#071326] hover:bg-[#0F2A6B] border border-sky-500/35 text-[#38BDF8] font-bold text-sm shrink-0 cursor-pointer" title="Défiler à gauche">
+            ‹
+        </button>
+
+        <div id="ribbon-cards-track" class="ticker-track flex-1 py-0.5"></div>
+
+        <button id="ribbon-next" class="btn-abyss w-7 h-10 rounded-lg bg-[#071326] hover:bg-[#0F2A6B] border border-sky-500/35 text-[#38BDF8] font-bold text-sm shrink-0 cursor-pointer" title="Défiler à droite">
+            ›
+        </button>
+    </section>
+
+    <!-- CONTENEUR PRINCIPAL DES ÉCRANS -->
+    <main class="w-full max-w-6xl mx-auto flex-1 flex flex-col items-center justify-center relative">
+
+        <!-- ===================================================================== -->
+        <!-- VUE 0 : ÉCRAN D'INTRODUCTION DES 6 FONDATEURS                         -->
+        <!-- ===================================================================== -->
+        <section id="view-intro" class="hidden w-full glass-panel gold-border rounded-2xl p-5 sm:p-7 relative overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-sky-500/25 pb-3 mb-5">
+                <div>
+                    <span class="text-xs font-tech uppercase tracking-widest text-[#38BDF8]">Prologue • Les Fondateurs de Mare Nostrum</span>
+                    <h2 class="font-title text-xl sm:text-3xl font-black text-[#F3AF21]">LA LÉGION D'OSTIA</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="intro-btn-autoplay" class="btn-abyss px-3 py-1.5 rounded-lg bg-[#071326] border border-sky-500/40 text-xs font-bold text-[#38BDF8] cursor-pointer">
+                        ▶ Lecture Auto : OFF
+                    </button>
+                    <button id="intro-btn-skip" class="btn-abyss px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#F3AF21] to-amber-500 text-slate-950 font-title font-black text-xs tracking-wider cursor-pointer">
+                        ENTRER DANS L'ARÈNE ➔
+                    </button>
+                </div>
+            </div>
+
+            <div id="intro-showcase-body" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center"></div>
+
+            <div class="flex flex-wrap items-center justify-between gap-4 mt-6 pt-4 border-t border-sky-500/20">
+                <button id="intro-btn-prev" class="btn-abyss px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 cursor-pointer">
+                    ← Fondateur Précédent
+                </button>
+                <div id="intro-dots" class="flex items-center gap-2"></div>
+                <button id="intro-btn-next" class="btn-abyss px-5 py-2 rounded-xl bg-[#0F2A6B] hover:bg-sky-800 border border-[#38BDF8]/60 text-xs font-bold text-white cursor-pointer">
+                    Fondateur Suivant →
+                </button>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VUE 1 : MENU PRINCIPAL                                                -->
+        <!-- ===================================================================== -->
+        <section id="view-menu" class="w-full glass-panel rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden">
+            <div class="max-w-4xl mx-auto">
+                <div class="inline-block px-4 py-1 rounded-full bg-[#071326]/90 border border-[#38BDF8]/40 text-[#38BDF8] text-xs font-tech tracking-widest mb-3">
+                    BLITZBALL 2.5D × CAPTAIN TSUBASA TACTICS
+                </div>
+                <h2 class="font-title text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-[#F3AF21] to-amber-600 mb-3">
+                    MARE NOSTRUM
+                </h2>
+                <p class="text-sm text-slate-300 max-w-2xl mx-auto mb-7 leading-relaxed">
+                    Commandez la <strong id="menu-club-display" class="text-[#38BDF8]">Légion d'Ostia</strong> dans les bassins sphériques de l'Empire. Dirigez vos joueurs au clavier, à la souris ou à la manette, déclenchez vos ordres via la croix tactique Super Famicom et conquérez jusqu'au <strong class="text-[#F3AF21]">Trône de Neptune (Chapitre VI Postgame)</strong>.
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-7 text-left">
+                    <button id="menu-btn-adventure" class="btn-abyss glass-panel gold-border p-5 rounded-xl flex flex-col justify-between group cursor-pointer">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-2xl">🏛️</span>
+                                <span id="menu-adv-badge" class="text-[10px] font-tech px-2 py-0.5 rounded bg-amber-500/20 text-[#F3AF21] border border-[#F3AF21]/40">CHAP. 1 / 6</span>
+                            </div>
+                            <h3 class="font-title text-base font-bold text-[#F3AF21] group-hover:text-amber-200">Mode Aventure</h3>
+                            <p class="text-xs text-slate-300 mt-1.5">Campagne en 5 chapitres + Chapitre VI Postgame <em>Le Trône de Neptune</em>.</p>
+                        </div>
+                        <div class="mt-4 text-xs font-bold text-[#F3AF21]">Poursuivre l'histoire ➔</div>
+                    </button>
+
+                    <button id="menu-btn-tournament" class="btn-abyss glass-panel p-5 rounded-xl flex flex-col justify-between group cursor-pointer hover:border-[#38BDF8]">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-2xl">🏆</span>
+                                <span id="menu-tourney-badge" class="text-[10px] font-tech px-2 py-0.5 rounded bg-sky-500/20 text-[#38BDF8] border border-[#38BDF8]/40">TOUR 1 / 3</span>
+                            </div>
+                            <h3 class="font-title text-base font-bold text-[#38BDF8] group-hover:text-sky-200">Coupe des Abysses</h3>
+                            <p class="text-xs text-slate-300 mt-1.5">Tournoi éliminatoire en 3 tours (Quarts, Demis, Finale) pour Deniers et XP.</p>
+                        </div>
+                        <div class="mt-4 text-xs font-bold text-[#38BDF8]">Tableau de la Coupe ➔</div>
+                    </button>
+
+                    <button id="menu-btn-friendly" class="btn-abyss glass-panel p-5 rounded-xl flex flex-col justify-between group cursor-pointer hover:border-indigo-400">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-2xl">⚔️</span>
+                                <span class="text-[10px] font-tech px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/40">6 RANGS</span>
+                            </div>
+                            <h3 class="font-title text-base font-bold text-indigo-300 group-hover:text-indigo-200">Match Amical</h3>
+                            <p class="text-xs text-slate-300 mt-1.5">6 adversaires gradués (Niv. 1 à 14+). L'XP et les Deniers comptent pour tout le jeu !</p>
+                        </div>
+                        <div class="mt-4 text-xs font-bold text-indigo-400">Choisir un rival ➔</div>
+                    </button>
+
+                    <button id="menu-btn-locker" class="btn-abyss glass-panel p-5 rounded-xl flex flex-col justify-between group cursor-pointer hover:border-emerald-400">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-2xl">🛡️</span>
+                                <span id="menu-sp-badge" class="text-[10px] font-tech px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">0 PTS DISP.</span>
+                            </div>
+                            <h3 class="font-title text-base font-bold text-emerald-300 group-hover:text-emerald-200">Gestion d'Équipe</h3>
+                            <p class="text-xs text-slate-300 mt-1.5">Vestiaire, formations tactiques, Mercato calibré au niveau et Armurerie.</p>
+                        </div>
+                        <div class="mt-4 text-xs font-bold text-emerald-400">Ouvrir le Vestiaire ➔</div>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800/80 text-xs text-slate-400">
+                    <div>
+                        Sauvegarde unifiée • Victoires : <strong id="stat-wins" class="text-white">0</strong> | Chapitres : <strong id="stat-chapters" class="text-[#F3AF21]">0/6</strong> | Coupes : <strong id="stat-cups" class="text-[#38BDF8]">0</strong>
+                    </div>
+                    <button id="btn-reset-save" class="px-3 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/60 transition cursor-pointer">
+                        Réinitialiser la sauvegarde
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VUE 2 : AVENTURE / TOURNOI / MATCH AMICAL                             -->
+        <!-- ===================================================================== -->
+        <section id="view-setup" class="hidden w-full glass-panel rounded-2xl p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-800">
+                <div>
+                    <span id="setup-subtitle" class="text-xs font-tech uppercase tracking-widest text-[#F3AF21]">Mode Aventure</span>
+                    <h2 id="setup-title" class="font-title text-2xl font-bold text-white">Campagne Mare Nostrum</h2>
+                </div>
+                <button id="setup-btn-back" class="btn-abyss px-4 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300 border border-slate-600 cursor-pointer">
+                    ← Retour au Menu
+                </button>
+            </div>
+            <div id="setup-content" class="space-y-5"></div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VUE 3 : GESTION D'ÉQUIPE                                              -->
+        <!-- ===================================================================== -->
+        <section id="view-locker" class="hidden w-full glass-panel rounded-2xl p-4 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-800">
+                <div>
+                    <span class="text-xs font-tech uppercase tracking-widest text-emerald-400">Quartier Général du Club</span>
+                    <h2 id="locker-club-title" class="font-title text-2xl font-bold text-white">Gestion : Légion d'Ostia</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button data-tab="roster" class="locker-tab btn-abyss px-3.5 py-2 rounded-lg text-xs font-bold bg-[#38BDF8] text-slate-950 cursor-pointer">Effectif & Stats</button>
+                    <button data-tab="tactics" class="locker-tab btn-abyss px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">Tactique & Club</button>
+                    <button data-tab="mercato" class="locker-tab btn-abyss px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">Mercato (Recrues)</button>
+                    <button data-tab="armory" class="locker-tab btn-abyss px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">Armurerie & Parchemins</button>
+                    <button id="locker-btn-back" class="btn-abyss px-3.5 py-2 rounded-lg bg-slate-900 text-xs font-semibold text-slate-400 border border-slate-700 cursor-pointer">← Menu</button>
+                </div>
+            </div>
+
+            <div id="locker-tab-content"></div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VUE 4 : ARÈNE DE MATCH SPHÉRIQUE 2.5D                                 -->
+        <!-- ===================================================================== -->
+        <section id="view-match" class="hidden w-full flex flex-col items-center">
+            <!-- Bandeau de score et télémétrie -->
+            <div class="w-full max-w-[960px] glass-panel rounded-xl px-4 py-2 mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <span id="hud-home-dot" class="w-3.5 h-3.5 rounded-full bg-[#38BDF8] border border-white"></span>
+                    <span id="hud-home-name" class="font-title font-bold text-sm sm:text-base text-[#38BDF8]">LÉGION D'OSTIA</span>
+                    <span id="hud-score-home" class="font-tech text-xl sm:text-2xl font-extrabold text-white bg-[#071326]/90 px-3 py-0.5 rounded border border-[#38BDF8]/45">0</span>
+                </div>
+
+                <div class="text-center">
+                    <div id="hud-half" class="text-[10px] font-tech uppercase tracking-widest text-[#F3AF21]">1ère MI-TEMPS</div>
+                    <div id="hud-timer" class="font-tech text-lg sm:text-xl font-bold text-white">00:00</div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span id="hud-score-away" class="font-tech text-xl sm:text-2xl font-extrabold text-white bg-rose-950/90 px-3 py-0.5 rounded border border-rose-500/45">0</span>
+                    <span id="hud-away-name" class="font-title font-bold text-sm sm:text-base text-rose-300">NOVICES DU TIBRE</span>
+                    <span id="hud-away-dot" class="w-3.5 h-3.5 rounded-full bg-rose-400 border border-white"></span>
+                </div>
+            </div>
+
+            <!-- Conteneur Canvas + Commandes Légères en surimpression -->
+            <div class="relative w-full max-w-[960px] flex justify-center">
+                <canvas id="arenaCanvas" width="960" height="580"></canvas>
+
+                <!-- BANNIÈRE CINÉMATIQUE DE DÉNOUEMENT DE TIR (BUT / ARRÊT CAPTÉ / REPOUSSÉ) -->
+                <div id="shot-outcome-banner" class="hidden pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-2xl rounded-2xl px-5 py-3.5 text-center shadow-2xl border-2 z-30 transition-all">
+                    <div id="shot-outcome-tag" class="text-[11px] font-tech uppercase tracking-widest mb-0.5">DÉNOUEMENT DU TIR</div>
+                    <div id="shot-outcome-title" class="font-title text-xl sm:text-3xl font-black tracking-wide">BUT !</div>
+                    <div id="shot-outcome-sub" class="text-xs sm:text-sm font-semibold mt-0.5">Cassius trompe le gardien !</div>
+                </div>
+
+                <!-- INDICATEUR MODE VISEUR DE PASSE SUR CARTE -->
+                <div id="pass-aim-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-[#071326]/95 border-2 border-[#F3AF21] shadow-xl flex items-center gap-3 z-20">
+                    <span class="text-xs font-tech text-[#F3AF21] font-bold">🎯 VISEUR DE PASSE : CLIQUEZ SUR UN COÉQUIPIER OU L'ESPACE LIBRE (OU STICK + A)</span>
+                    <button id="btn-cancel-pass-aim" class="px-2.5 py-0.5 rounded-full bg-rose-600 hover:bg-rose-500 text-[10px] font-bold text-white cursor-pointer">
+                        Annuler [Échap / B]
+                    </button>
+                </div>
+
+                <!-- BOUTONS DE CONTRÔLE RAPIDE (Strates Z & Pause Tactique) -->
+                <div id="match-corner-controls" class="absolute bottom-3 left-3 flex items-center gap-1.5 z-10">
+                    <button id="btn-z-up" class="px-3 py-2 rounded-xl bg-[#071326]/90 hover:bg-[#0F2A6B] text-[#38BDF8] font-tech font-bold text-xs border border-[#38BDF8]/50 shadow-lg cursor-pointer" title="Monter vers la Surface [R / LB]">
+                        ▲ SURFACE [R]
+                    </button>
+                    <button id="btn-z-down" class="px-3 py-2 rounded-xl bg-[#071326]/90 hover:bg-[#0F2A6B] text-indigo-300 font-tech font-bold text-xs border border-indigo-500/50 shadow-lg cursor-pointer" title="Plonger en Profondeur [E / RB]">
+                        ▼ PROFOND [E]
+                    </button>
+                </div>
+
+                <button id="btn-tactical-pause" class="absolute bottom-3 right-3 px-4 py-2 rounded-xl bg-[#F3AF21] hover:bg-amber-400 text-slate-950 font-tech font-bold text-xs shadow-lg border-2 border-amber-200 flex items-center gap-2 cursor-pointer z-10">
+                    <span>⏸</span> COMMANDE [ESPACE / Y]
+                </button>
+
+                <!-- BANDEAU TACTIQUE STYLE CAPTAIN TSUBASA (CROIX DIRECTIONNELLE + 1/2/3/4) -->
+                <div id="tactical-dock" class="hidden absolute bottom-2 left-2 right-2 glass-panel gold-border rounded-2xl p-3 sm:p-4 shadow-2xl z-20">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b border-sky-500/25">
+                        <div class="flex items-center gap-2.5">
+                            <span id="duel-tag" class="text-[10px] font-tech uppercase tracking-widest px-2 py-0.5 rounded bg-amber-500/25 text-[#F3AF21] border border-[#F3AF21]/50">
+                                RENCONTRE !
+                            </span>
+                            <h3 id="duel-title" class="font-title text-sm sm:text-base font-bold text-white">
+                                Ordre de Cassius
+                            </h3>
+                            <span id="duel-opponents-inline" class="text-xs text-rose-300 font-semibold"></span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="hidden sm:inline text-[10px] font-tech text-slate-400">Croix ⬆️⬅️➡️⬇️ ou Touches 1-4</span>
+                            <div class="font-tech text-xs font-bold text-[#38BDF8]" id="duel-actor-end">
+                                END 115/115 • Médian
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Disposition Croix Directionnelle Super Famicom (4 directions + 1/2/3/4) -->
+                    <div id="duel-step-actions" class="grid grid-cols-3 gap-2 max-w-3xl mx-auto items-center"></div>
+
+                    <!-- Tiroir compact Techniques Spéciales ou Réaction Gardien (avec flèches directionnelles) -->
+                    <div id="duel-step-sub" class="hidden"></div>
+                </div>
+
+                <!-- OVERLAY : DIALOGUE NARRATIF AVANT / APRÈS MATCH (MODE AVENTURE) -->
+                <div id="story-dialogue-modal" class="hidden absolute inset-0 bg-[#071326]/88 backdrop-blur-md rounded-2xl flex items-center justify-center p-4 z-40">
+                    <div class="w-full max-w-2xl glass-panel gold-border rounded-2xl p-5 sm:p-6 shadow-2xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                            <span id="story-chapter-tag" class="text-xs font-tech uppercase tracking-widest text-[#F3AF21]">CHAPITRE I</span>
+                            <span id="story-stage-label" class="text-xs text-[#38BDF8] font-semibold">Avant-Match</span>
+                        </div>
+                        <div class="flex items-start gap-4 mb-5">
+                            <canvas id="story-speaker-canvas" width="76" height="76" class="rounded-xl border-2 border-[#F3AF21] bg-slate-900 shrink-0"></canvas>
+                            <div class="flex-1">
+                                <div id="story-speaker-name" class="font-title text-lg font-bold text-[#F3AF21] mb-1">Cassius</div>
+                                <p id="story-dialogue-text" class="text-sm text-slate-200 leading-relaxed min-h-[64px]"></p>
+                            </div>
+                        </div>
+                        <div class="flex justify-end">
+                            <button id="story-btn-next" class="btn-abyss px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#F3AF21] to-orange-500 text-slate-950 font-title font-black text-xs tracking-wider cursor-pointer">
+                                SUIVANT [A / ENTRÉE] ➔
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OVERLAY : VUE 2 RAPPROCHÉE CAGE / DUEL CAPTAIN TSUBASA 5 -->
+                <div id="tsubasa-clash-overlay" class="hidden absolute inset-0 bg-[#071326]/86 backdrop-blur-md rounded-2xl flex flex-col items-center justify-center p-4 z-30">
+                    <div class="w-full max-w-3xl tsubasa-clash-bg border-y-4 border-[#F3AF21] rounded-2xl p-5 sm:p-6 shadow-2xl">
+                        <div class="text-center mb-4">
+                            <span id="clash-subtitle" class="text-xs font-tech uppercase tracking-widest px-3 py-1 rounded-full bg-amber-500/20 text-[#F3AF21] border border-[#F3AF21]/50">
+                                VUE RAPPROCHÉE • FACE-À-FACE
+                            </span>
+                            <h3 id="clash-skill-title" class="font-title text-2xl sm:text-3xl font-black text-white mt-2 drop-shadow">
+                                FRAPPE JECHT-ABYSSALE
+                            </h3>
+                        </div>
+
+                        <div class="grid grid-cols-3 items-center gap-3 bg-[#071326]/92 rounded-xl p-4 border border-[#38BDF8]/45">
+                            <div class="flex flex-col items-center text-center">
+                                <canvas id="clash-left-portrait" width="76" height="76" class="rounded-xl border-2 border-[#38BDF8] bg-slate-900 mb-2"></canvas>
+                                <div id="clash-left-name" class="font-bold text-sm text-[#38BDF8]">Cassius</div>
+                                <div id="clash-left-stat-label" class="text-[11px] text-slate-400">PUISSANCE TIR</div>
+                                <div id="clash-left-val" class="font-tech text-2xl sm:text-3xl font-black text-[#F3AF21] mt-1">0</div>
+                            </div>
+
+                            <div class="text-center">
+                                <div class="font-title text-2xl sm:text-4xl font-black text-rose-500 italic">VS</div>
+                                <div id="clash-element-tag" class="text-[10px] font-tech text-[#38BDF8] mt-1 uppercase">Vortex de Neptune</div>
+                            </div>
+
+                            <div class="flex flex-col items-center text-center">
+                                <canvas id="clash-right-portrait" width="76" height="76" class="rounded-xl border-2 border-rose-400 bg-slate-900 mb-2"></canvas>
+                                <div id="clash-right-name" class="font-bold text-sm text-rose-300">Gardien</div>
+                                <div id="clash-right-stat-label" class="text-[11px] text-slate-400">ARRÊT</div>
+                                <div id="clash-right-val" class="font-tech text-2xl sm:text-3xl font-black text-white mt-1">0</div>
+                            </div>
+                        </div>
+
+                        <div id="clash-verdict" class="text-center font-title text-lg sm:text-xl font-black text-[#F3AF21] mt-4 h-7"></div>
+                    </div>
+                </div>
+
+                <!-- OVERLAY : FIN DE MATCH -->
+                <div id="match-end-modal" class="hidden absolute inset-0 bg-[#071326]/92 backdrop-blur-md rounded-2xl flex items-center justify-center p-4 z-30">
+                    <div class="w-full max-w-xl glass-panel gold-border rounded-2xl p-6 text-center">
+                        <div id="end-badge" class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-[#F3AF21] text-[#F3AF21] text-xs font-tech mb-2">
+                            FIN DU MATCH
+                        </div>
+                        <h3 id="end-title" class="font-title text-2xl sm:text-3xl font-black text-white mb-1">VICTOIRE !</h3>
+                        <p id="end-score-line" class="font-tech text-xl text-[#38BDF8] mb-4">2 - 1</p>
+                        <div id="end-xp-summary" class="bg-slate-950/90 rounded-xl p-3 border border-slate-800 text-left text-xs space-y-1.5 mb-5 max-h-52 overflow-y-auto"></div>
+                        <button id="end-btn-continue" class="btn-abyss w-full py-3 rounded-xl bg-gradient-to-r from-[#F3AF21] to-orange-500 text-slate-950 font-title font-black text-sm tracking-wider cursor-pointer">
+                            CONTINUER [A / ENTRÉE]
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pad Tactile Mobile / Tablette -->
+            <div id="mobile-touch-bar" class="w-full max-w-[960px] mt-2 sm:hidden glass-panel rounded-xl p-2.5 flex items-center justify-between gap-2">
+                <div class="grid grid-cols-3 gap-1 w-32">
+                    <div></div>
+                    <button data-touch-dir="up" class="touch-pad-btn h-9 rounded bg-slate-800 active:bg-[#38BDF8] text-white font-bold">▲</button>
+                    <div></div>
+                    <button data-touch-dir="left" class="touch-pad-btn h-9 rounded bg-slate-800 active:bg-[#38BDF8] text-white font-bold">◀</button>
+                    <button data-touch-dir="down" class="touch-pad-btn h-9 rounded bg-slate-800 active:bg-[#38BDF8] text-white font-bold">▼</button>
+                    <button data-touch-dir="right" class="touch-pad-btn h-9 rounded bg-slate-800 active:bg-[#38BDF8] text-white font-bold">▶</button>
+                </div>
+                <div class="flex gap-2">
+                    <button id="mobile-btn-pass" class="px-3 py-2.5 rounded-xl bg-emerald-600 text-white font-tech text-xs font-bold">PASSE</button>
+                    <button id="mobile-btn-tactics" class="px-3 py-2.5 rounded-xl bg-[#F3AF21] text-slate-950 font-tech text-xs font-bold">DUEL</button>
+                </div>
+            </div>
+
+            <!-- Barre d'aide inférieure du match -->
+            <div class="w-full max-w-[960px] mt-2 glass-panel rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span><strong class="text-[#38BDF8]">Nage :</strong> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">Z Q S D</kbd> / Flèches / Stick Manette</span>
+                    <span><strong class="text-[#F3AF21]">Passe sur Carte :</strong> Clic Gauche (Coéquipier ou Espace libre)</span>
+                    <span><strong class="text-indigo-300">Strate Z :</strong> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">R</kbd>/<kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">E</kbd> ou LB/RB</span>
+                    <span><strong class="text-amber-300">Duel :</strong> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">Espace</kbd> / Bouton Y</span>
+                </div>
+                <div id="hud-active-player-info" class="font-semibold text-[#38BDF8]">
+                    Contrôle : Cassius (ATT)
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- BOÎTE DE CONFIRMATION PERSONNALISÉE -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="glass-panel rounded-2xl p-6 max-w-sm w-full border border-rose-500/50 text-center">
+            <h4 class="font-title text-lg font-bold text-white mb-2">Réinitialiser la sauvegarde ?</h4>
+            <p class="text-xs text-slate-300 mb-5">Toute votre progression dans l'Aventure (y compris le Chapitre VI Postgame), la Coupe, vos Deniers, recrues et équipements seront remis à zéro.</p>
+            <div class="flex gap-3 justify-center">
+                <button id="confirm-cancel" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">Annuler</button>
+                <button id="confirm-ok" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white cursor-pointer">Effacer tout</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/jeu.js"></script>
+    <script src="js/extras.js"></script>
+</body>
+</html>

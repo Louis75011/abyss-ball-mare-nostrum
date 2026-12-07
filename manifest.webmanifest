@@ -1,0 +1,15 @@
+{
+  "name": "ABYSS BALL : Mare Nostrum",
+  "short_name": "Abyss Ball",
+  "description": "Sport-RPG subaquatique : aventure, tournoi et duels de tir, au clavier, à la manette ou au doigt.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#071326",
+  "theme_color": "#071326",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

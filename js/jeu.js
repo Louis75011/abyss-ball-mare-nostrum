@@ -2233,6 +2233,7 @@
                 chapIdx,
                 chap,
                 modeType,
+                level: Salle.difficulty(), // easiest difficulty actually played, for the records
                 half: 1,
                 clock: 0,
                 scoreHome: 0,
@@ -2320,6 +2321,55 @@
                     if (k !== 'END') p.stats[k] = Math.max(1, Math.round(v * factor));
                 });
             });
+        }
+
+        /**
+         * Records of the common menu, fed by finished matches only (an abandoned match counts for nothing).
+         * A match counts at the easiest difficulty it was actually played on.
+         */
+        const LEVELS = ['facile', 'normal', 'difficile'];
+        const LEVEL_LABELS = { facile: 'Facile', normal: 'Normal', difficile: 'Difficile' };
+
+        function easierLevel(a, b) {
+            return LEVELS.indexOf(a) <= LEVELS.indexOf(b) ? a : b;
+        }
+
+        // Returns a short note for each record beaten by this match.
+        function recordMatchResult(won, draw) {
+            const beaten = [];
+            const margin = match.scoreHome - match.scoreAway;
+            Salle.add(won ? 'wins' : (draw ? 'draws' : 'losses'));
+            Salle.add('goals', match.scoreHome);
+            if (won) {
+                Salle.add(`wins_${match.level}`);
+                if (Salle.best(`margin_${match.level}`, margin)) {
+                    beaten.push(`Plus large victoire en ${LEVEL_LABELS[match.level]} : +${margin}`);
+                }
+            }
+            const streak = won || draw ? Salle.add('streak') : Salle.set('streak', 0);
+            if (Salle.best('streak_best', streak) && streak > 1) beaten.push(`${streak} matchs sans défaite`);
+            return beaten;
+        }
+
+        function listRecords() {
+            const wins = Salle.stat('wins');
+            const draws = Salle.stat('draws');
+            const losses = Salle.stat('losses');
+            const played = wins + draws + losses;
+            const cups = Salle.stat('cups');
+            const streak = Salle.stat('streak_best');
+            const join = values => values.join(' / ');
+            return [
+                ['Victoires / nuls / défaites', played ? join([wins, draws, losses]) : '-'],
+                ['Victoires en facile / normal / difficile', played ? join(LEVELS.map(l => Salle.stat(`wins_${l}`))) : '-'],
+                ['Buts marqués', played ? Salle.stat('goals') : '-'],
+                ['Plus large victoire en facile / normal / difficile', played
+                    ? join(LEVELS.map(l => Salle.stat(`margin_${l}`) ? `+${Salle.stat(`margin_${l}`)}` : '-'))
+                    : '-'],
+                ['Plus longue série sans défaite', streak ? `${streak} match${streak > 1 ? 's' : ''}` : '-'],
+                ['Coupes des Abysses gagnées', cups || '-'],
+                ['Coupes gagnées en difficile', Salle.stat('cups_difficile') || '-']
+            ];
         }
 
         // Timers counted in game time: they freeze with the game and die with the match.
@@ -2978,6 +3028,7 @@
         function updateMatchSimulation() {
             if (!match) return;
 
+            match.level = easierLevel(match.level, Salle.difficulty());
             tickMatchTimers();
 
             if (match.slowMoTimer > 0) match.slowMoTimer--;
@@ -3000,6 +3051,11 @@
             match.camera.zoom += (targetZoom - match.camera.zoom) * 0.12;
             match.camera.x += (targetCamX - match.camera.x) * 0.14;
             match.camera.y += (targetCamY - match.camera.y) * 0.14;
+            // The view never leaves the arena, otherwise a strip of the canvas stays unpainted.
+            const halfViewW = AW / (2 * match.camera.zoom);
+            const halfViewH = AH / (2 * match.camera.zoom);
+            match.camera.x = Math.max(halfViewW, Math.min(AW - halfViewW, match.camera.x));
+            match.camera.y = Math.max(halfViewH, Math.min(AH - halfViewH, match.camera.y));
 
             match.bubbles.forEach(b => {
                 b.y += b.vy * (0.6 + b.layer * 0.6);
@@ -3345,6 +3401,8 @@
                 `);
             });
 
+            const beaten = recordMatchResult(won, draw);
+
             let rewardNotes = [];
             if (won) {
                 saveData.totalWins++;
@@ -3371,9 +3429,15 @@
                     const prize = prizes[saveData.tournamentRound] || 180;
                     saveData.denarii += prize;
                     rewardNotes.push(`Prime de Coupe : +${prize} Deniers !`);
+                    // A cup counts at the easiest difficulty of its three wins (unknown for a run started before 1.2.0).
+                    saveData.cupLevel = saveData.tournamentRound === 0
+                        ? match.level
+                        : easierLevel(saveData.cupLevel || 'normal', match.level);
                     if (saveData.tournamentRound < 2) saveData.tournamentRound++;
                     else {
                         saveData.cupsWon++;
+                        Salle.add('cups');
+                        if (saveData.cupLevel === 'difficile') Salle.add('cups_difficile');
                         saveData.tournamentRound = 0;
                         rewardNotes.push('CHAMPIONS DE LA COUPE DES ABYSSES !');
                     }
@@ -3404,6 +3468,7 @@
                     : (draw ? 'ÉGALITÉ DANS L\'ARÈNE' : `${match.chap.enemyName.toUpperCase()} L'EMPORTE`);
                 document.getElementById('end-score-line').textContent = `${match.scoreHome} - ${match.scoreAway}`;
                 document.getElementById('end-xp-summary').innerHTML = `
+                    ${beaten.length ? `<div class="end-record"><strong>Nouveau record !</strong> ${beaten.join(' • ')}</div>` : ''}
                     <div class="p-2 mb-2 rounded bg-amber-500/20 border border-[#F3AF21] text-[#F3AF21] font-bold text-center">
                         ${rewardNotes.join(' • ')}
                     </div>
@@ -3455,6 +3520,7 @@
         function drawArena25D() {
             if (!match) return;
 
+            ctx.clearRect(0, 0, AW, AH);
             ctx.save();
             // Application du zoom et travelling caméra dynamique (Vue 1 : Couloir de Tir)
             if (match.camera.zoom > 1.005) {
@@ -3903,8 +3969,12 @@
                 if (match.state === 'pass_aim') return false;
                 return !(match.state === 'tactical' && isShown('duel-step-sub') && document.getElementById('drawer-back'));
             },
-            button: { top: '8px', right: '8px' }
+            button: { top: '8px', right: '8px' },
+            saveKeys: [SAVE_KEY, MUTE_KEY],
+            records: listRecords
         });
+        // Cups won before the records existed are already in the save.
+        if (saveData.cupsWon) Salle.best('cups', saveData.cupsWon);
 
         window.onload = () => {
             updateGlobalHUD();

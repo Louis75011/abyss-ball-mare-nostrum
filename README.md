@@ -34,6 +34,12 @@ Sport-RPG subaquatique jouable directement dans le navigateur : on mène la **L�
 
 Le menu commun de la salle de jeux met le match entièrement en pause (nage, chronomètre, cinématiques). On y règle le volume des bruitages, la difficulté (Facile, Normal, Difficile : les statistiques de l'adversaire sont réduites ou augmentées d'environ 12 %), le plein écran, et on y retrouve les commandes, le retour au titre et la salle de jeux. Les réglages et l'état du bouton Audio sont mémorisés. Quitter un match en cours demande confirmation : il n'est pas enregistré.
 
+**Records** (dans le même menu) : victoires, nuls et défaites, victoires et plus large écart par difficulté, buts marqués, plus longue série sans défaite, Coupes gagnées (dont en difficile). Seuls les matchs terminés comptent, au niveau le plus facile réellement joué pendant le match (ou pendant les trois tours d'une Coupe). L'écran de fin annonce un « Nouveau record ! ». Réinitialiser la sauvegarde du club n'efface pas les records.
+
+**Sauvegarde** : un code (à copier ou à télécharger) transporte le club, les records et les réglages d'un appareil à l'autre. L'importer remplace la sauvegarde de l'appareil.
+
+Sur un écran large et bas (Steam Deck en 1280x800, 720p), le match s'ajuste à la hauteur pour tenir sans défilement.
+
 La manette suit la norme du navigateur (Xbox, PlayStation, Switch Pro, Steam Deck). Sur Steam Deck, choisir le modèle de commandes « Manette » de Steam.
 
 ## Installer comme une application
@@ -62,7 +68,7 @@ Ouvrir `index.html` directement (`file://`) fonctionne aussi, mais sans l'instal
 ```
 index.html              la page : écrans (intro, menu, préparation, vestiaire, match) et styles propres au jeu
 css/tailwind.css        feuille Tailwind compilée (plus de dépendance au CDN)
-js/socle.js             menu pause et réglages commun à la salle de jeux (copie à l'identique)
+js/socle.js             menu pause, réglages, records et code de sauvegarde communs à la salle de jeux (copie à l'identique)
 js/jeu.js               le moteur : audio, données (joueurs, équipes, techniques), sauvegarde, aventure, match, croix tactique, caméra de tir, rendu
 js/extras.js            plein écran, numéro de version, service worker
 manifest.webmanifest    métadonnées d'installation
@@ -90,7 +96,6 @@ Après une modification, incrémenter `VERSION` dans `js/extras.js` (affichée e
 
 - Second joueur humain (manette 2) ou duel en ligne, sur le modèle de [Bataille des Champions](https://github.com/Louis75011/bataille-champions)
 - Découpage de `js/jeu.js` en modules thématiques
-- Tableau des meilleurs scores
 
 ## Licence
 

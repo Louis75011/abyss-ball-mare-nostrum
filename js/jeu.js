@@ -1726,10 +1726,24 @@
             document.getElementById('gamepad-status-badge').classList.add('hidden');
         });
 
+        /**
+         * Every connected pad merged into one (a button pressed on any pad counts, the stick pushed furthest wins),
+         * so that two people with two pads can both walk the menus. Pads in any slot count (Steam Deck, reconnection).
+         */
+        function mergedPad() {
+            const pads = (navigator.getGamepads ? Array.from(navigator.getGamepads() || []) : []).filter(p => p && p.connected);
+            if (!pads.length) return null;
+            const buttons = [];
+            const axes = [0, 0];
+            pads.forEach(pad => {
+                pad.buttons.forEach((b, i) => { buttons[i] = { pressed: Boolean((buttons[i] && buttons[i].pressed) || (b && b.pressed)) }; });
+                [0, 1].forEach(i => { const v = pad.axes[i] || 0; if (Math.abs(v) > Math.abs(axes[i])) axes[i] = v; });
+            });
+            return { buttons, axes };
+        }
+
         function pollGamepad(frames = 1) {
-            const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-            // Première manette réellement branchée (sur Steam Deck ou après reconnexion, elle n'est pas toujours en position 0).
-            const gp = Array.from(pads || []).find(p => p && p.connected) || null;
+            const gp = mergedPad();
             if (!gp) {
                 gpStickVec = { x: 0, y: 0 };
                 gpPrevButtons = [];
@@ -4147,6 +4161,8 @@
             onTitle: goToTitle,
             canTitle: () => document.getElementById('view-menu').classList.contains('hidden'),
             leaveWarning: 'Un match non terminé est perdu : ni score, ni XP, ni Deniers.\nLe club (effectif, Deniers, Aventure, Coupe) reste sauvegardé.',
+            // Start is left to the opening signatures while they play.
+            canOpenByPad: () => !(window.SalleIntro && window.SalleIntro.active()),
             // Escape first closes the pass sight or the technique drawer.
             canOpenByKey: () => {
                 if (!match) return true;

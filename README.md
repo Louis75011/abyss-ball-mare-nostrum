@@ -47,7 +47,7 @@ Le menu commun de la salle de jeux met le match entièrement en pause (nage, chr
 
 Sur un écran large et bas (Steam Deck en 1280x800, 720p), le match s'ajuste à la hauteur pour tenir sans défilement.
 
-La manette suit la norme du navigateur (Xbox, PlayStation, Switch Pro, Steam Deck). Sur Steam Deck, choisir le modèle de commandes « Manette » de Steam.
+La manette suit la norme du navigateur (Xbox, PlayStation, Switch Pro, Steam Deck). Sur Steam Deck, choisir le modèle de commandes « Manette » de Steam. Toutes les manettes branchées sont lues ensemble pour les menus, les dialogues et le choix des techniques : deux personnes peuvent choisir chacune avec la leur (le match reste à un seul joueur). Au lancement, deux signatures (FloMilio, puis Waitoz) passent d'une touche, d'un clic ou d'un bouton de manette ; `?nointro` dans l'adresse les supprime, le menu Pause permet de les couper (« Écrans d'ouverture »).
 
 ## Installer comme une application
 
@@ -75,6 +75,7 @@ Ouvrir `index.html` directement (`file://`) fonctionne aussi, mais sans l'instal
 ```
 index.html              la page : écrans (intro, menu, préparation, vestiaire, match) et styles propres au jeu
 css/tailwind.css        feuille Tailwind compilée (plus de dépendance au CDN)
+js/intro.js             signatures d'ouverture (FloMilio, Waitoz)
 js/socle.js             menu pause, réglages, records et code de sauvegarde communs à la salle de jeux (copie à l'identique)
 js/jeu.js               le moteur : audio, données (joueurs, équipes, techniques), sauvegarde, aventure, match, croix tactique, caméra de tir, rendu
 js/extras.js            plein écran, numéro de version, service worker
@@ -82,6 +83,7 @@ manifest.webmanifest    métadonnées d'installation
 sw.js                   service worker (mode hors ligne)
 icons/icon.svg          icône de l'application
 vercel.json             en-têtes d'hébergement
+outils/controle_salle.mjs   contrôle (node) des signatures, des deux manettes et du bouton Pause
 ```
 
 ### Recompiler la feuille Tailwind

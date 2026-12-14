@@ -21,7 +21,17 @@ export default {
     {
       name: 'match',
       pauseSelectors: ['.sj-fab'],
-      enter: async (page) => { await page.evaluate(() => window.launchMatch(0, 'friendly')); await page.waitForTimeout(800); }
+      enter: async (page) => { await page.evaluate(() => window.launchMatch(0, 'friendly')); await page.waitForTimeout(800); },
+      extra: async (page, t) => {
+        // The match is for one player: the stick of the SECOND pad (the first one is idle) must reach the game's stick vector.
+        await page.evaluate(() => { window.__pads[1].axes[0] = 1; });
+        await page.waitForTimeout(500);
+        const x = await page.evaluate(() => gpStickVec.x);
+        await page.evaluate(() => { window.__pads[1].axes[0] = 0; });
+        await page.waitForTimeout(300);
+        const x2 = await page.evaluate(() => gpStickVec.x);
+        t.check('match : le stick de la manette 2 est lu par le jeu (puis relâché)', x > 0.9 && x2 === 0, x + ' puis ' + x2);
+      }
     }
   ]
 };

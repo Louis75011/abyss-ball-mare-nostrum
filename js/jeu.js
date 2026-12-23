@@ -3444,6 +3444,7 @@
                         saveData.inventoryAccessories.push(chap.rewardAcc);
                         rewardNotes.push(`Relique obtenue : ${ACCESSORIES_DB[chap.rewardAcc].name} !`);
                     }
+                    if (firstClear && match.chapIdx === CAMPAIGN_CHAPTERS.length - 1) match.finale = 'campagne';
                     if (match.chapIdx === saveData.adventureChapter && saveData.adventureChapter < 6) {
                         saveData.adventureChapter++;
                     }
@@ -3460,6 +3461,7 @@
                     else {
                         saveData.cupsWon++;
                         Salle.add('cups');
+                        match.finale = 'coupe';
                         if (saveData.cupLevel === 'difficile') Salle.add('cups_difficile');
                         saveData.tournamentRound = 0;
                         rewardNotes.push('CHAMPIONS DE LA COUPE DES ABYSSES !');
@@ -3508,8 +3510,22 @@
         }
 
         document.getElementById('end-btn-continue').onclick = () => {
+            // The last chapter or a cup won closes the story.
+            const finale = match && match.finale;
             abandonMatch();
             switchView('menu');
+            if (finale) Salle.guide(RECIT_FIN[finale]);
+        };
+
+        const RECIT_FIN = {
+            campagne: [
+                { title: 'Le trône est vide', text: 'Les rois engloutis rendent les armes et la mer se calme d\'un coup. À Ostia, tout le port est sur les quais.' },
+                { title: 'Duc in altum', text: '« Avance au large » (Luc, 5).\nL\'abbé Benoît bénit les filets, les barques et, pour finir, le ballon. La Légion d\'Ostia replonge demain.', ok: 'Au large' }
+            ],
+            coupe: [
+                { title: 'La Coupe des Abysses', text: 'Trois tours, trois victoires. La coupe remonte à la surface, ruisselante, au bout des bras de la légion.' },
+                { title: 'Duc in altum', text: '« Avance au large » (Luc, 5).\nL\'abbé Benoît propose d\'y servir la soupe du port. Adopté à l\'unanimité.', ok: 'À table' }
+            ]
         };
 
         /**

@@ -2,13 +2,11 @@
  * Service worker d'ABYSS BALL : Mare Nostrum.
  * - Page : réseau d'abord (nouvelle version dès qu'elle existe), cache en secours hors ligne.
  * - Fichiers du jeu : cache d'abord.
- * - Polices Google : cache puis rafraîchissement en arrière-plan.
  * Pour forcer une mise à jour chez tous les joueurs, incrémenter VERSION.
  */
-const VERSION = 'v5';
+const VERSION = 'v1.5.0';
 const CACHE = `abyss-${VERSION}`;
-const CACHEABLE_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
-const SHELL = ['./', 'index.html', 'css/tailwind.css', 'js/intro.js', 'js/socle.js', 'js/jeu.js', 'js/extras.js', 'manifest.webmanifest', 'icons/icon.svg'];
+const SHELL = ['./', 'index.html', 'css/tailwind.css', 'js/intro.js', 'js/socle.js', 'js/jeu.js', 'js/extras.js', 'polices/polices.css', 'polices/cinzel-700.woff2', 'polices/cinzel-900.woff2', 'polices/inter-400.woff2', 'polices/inter-600.woff2', 'polices/inter-700.woff2', 'polices/inter-800.woff2', 'polices/orbitron-600.woff2', 'polices/orbitron-800.woff2', 'manifest.webmanifest', 'icons/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -27,6 +25,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
+  // Rien d'extérieur n'est mis en cache : tout le jeu est servi par le site.
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate') {
       event.respondWith(
@@ -44,16 +43,4 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
-
-  if (!CACHEABLE_HOSTS.includes(url.hostname)) return;
-  event.respondWith(
-    caches.open(CACHE).then((cache) =>
-      cache.match(req).then((hit) => {
-        const network = fetch(req)
-          .then((res) => { if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()); return res; })
-          .catch(() => hit);
-        return hit || network;
-      })
-    )
-  );
 });

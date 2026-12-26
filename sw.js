@@ -4,9 +4,9 @@
  * - Fichiers du jeu : cache d'abord.
  * Pour forcer une mise à jour chez tous les joueurs, incrémenter VERSION.
  */
-const VERSION = 'v1.7.0';
+const VERSION = 'v1.8.0';
 const CACHE = `abyss-${VERSION}`;
-const SHELL = ['./', 'index.html', 'css/tailwind.css', 'js/intro.js', 'js/bande.js', 'js/affiche.js', 'img/bande/2.jpg', 'img/bande/3.jpg', 'img/bande/4.jpg', 'img/bande/5.jpg', 'img/bande/6.jpg', 'img/bande/7.jpg', 'js/socle.js', 'js/jeu.js', 'js/extras.js', 'polices/polices.css', 'polices/cinzel-700.woff2', 'polices/cinzel-900.woff2', 'polices/inter-400.woff2', 'polices/inter-600.woff2', 'polices/inter-700.woff2', 'polices/inter-800.woff2', 'polices/orbitron-600.woff2', 'polices/orbitron-800.woff2', 'manifest.webmanifest', 'icons/icon.svg'];
+const SHELL = ['./', 'index.html', 'css/tailwind.css', 'js/intro.js', 'js/bande.js', 'js/affiche.js', 'img/bande/2.jpg', 'img/bande/3.jpg', 'img/bande/4.jpg', 'img/bande/5.jpg', 'img/bande/6.jpg', 'img/bande/7.jpg', 'js/socle.js', 'js/ambiance.js', 'js/jeu.js', 'js/extras.js', 'polices/polices.css', 'polices/cinzel-700.woff2', 'polices/cinzel-900.woff2', 'polices/inter-400.woff2', 'polices/inter-600.woff2', 'polices/inter-700.woff2', 'polices/inter-800.woff2', 'polices/orbitron-600.woff2', 'polices/orbitron-800.woff2', 'manifest.webmanifest', 'icons/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -4145,7 +4145,7 @@
         let sliderLevel = null;
         Salle.init({
             id: 'abyss-ball-mare-nostrum',
-            music: false,
+            music: true,
             sfx: true,
             onVolume: (volume) => {
                 // Moving the slider turns the sound back on; the default (80 %) is the original loudness.

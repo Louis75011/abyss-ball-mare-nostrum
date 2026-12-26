@@ -3,7 +3,7 @@
   "titre": "ABYSS BALL : Mare Nostrum",
   "simili": "Simili de Blitzball (Final Fantasy X) et Captain Tsubasa V",
   "url": "https://abyss-ball-mare-nostrum.vercel.app",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "versionDans": [
     "js/extras.js",
     "sw.js"
